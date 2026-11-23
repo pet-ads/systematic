@@ -113,7 +113,7 @@ class StudyReview(
     }
 
     private fun ensureCanChangeSelectionStatus() {
-        if (extractionStatus != ExtractionStatus.UNCLASSIFIED) {
+        if (extractionStatus != ExtractionStatus.UNCLASSIFIED && selectionStatus == SelectionStatus.INCLUDED) {
             throw IllegalStateException(
                 "A study classified in extraction can not change its selection status."
             )
