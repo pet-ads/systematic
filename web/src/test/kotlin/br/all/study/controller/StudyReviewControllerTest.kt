@@ -1040,9 +1040,8 @@ class StudyReviewControllerTest @Autowired constructor(
 
             val duplicateCopy = copyOf(duplicateId, user.id, StudyReviewStage.SELECTION)
             assertEquals("DUPLICATED", duplicateCopy?.studyReview?.selectionStatus)
-            assertEquals("DUPLICATED", duplicateCopy?.studyReview?.extractionStatus)
+            assertEquals("UNCLASSIFIED", duplicateCopy?.studyReview?.extractionStatus)
             assertEquals("UNCLASSIFIED", copyOf(referenceId, user.id, StudyReviewStage.SELECTION)?.studyReview?.selectionStatus)
-            // o StudyReview original não é tocado
             assertEquals(originalDuplicate, repository.findById(StudyReviewId(systematicStudyId, duplicateId)).toNullable())
         }
 
@@ -1228,6 +1227,52 @@ class StudyReviewControllerTest @Autowired constructor(
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(reviewerPatchJson(studyId, "INCLUDED"))
             ).andExpect(status().isNotFound)
+        }
+
+        @Test
+        fun `reviewer should include in extraction a copy whose selection status is excluded and return 200`() {
+            val studyId = idService.next(systematicStudyId)
+            repository.insert(factory.reviewDocument(systematicStudyId, studyId))
+            val doc = factory.reviewerStudyDocument(systematicStudyId, studyId, user.id, StudyReviewStage.EXTRACTION)
+            reviewerStudyRepository.insert(
+                doc.copy(studyReview = doc.studyReview.copy(selectionStatus = "EXCLUDED", extractionStatus = "UNCLASSIFIED"))
+            )
+
+            mockMvc.perform(
+                patch("/api/v1/systematic-study/$systematicStudyId/study-review/extraction-status")
+                    .with(SecurityMockMvcRequestPostProcessors.user(user))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{ "studyReviewId": [$studyId], "status": "INCLUDED", "criteria": [] }""")
+            ).andExpect(status().isOk)
+
+            val copy = reviewerStudyRepository.findById(
+                ReviewerStudyDocumentId(systematicStudyId, user.id, studyId, StudyReviewStage.EXTRACTION)
+            ).toNullable()
+            assertEquals("EXCLUDED", copy?.studyReview?.selectionStatus)
+            assertEquals("INCLUDED", copy?.studyReview?.extractionStatus)
+        }
+
+        @Test
+        fun `reviewer excluding in selection should keep the extraction status of the copy and return 200`() {
+            val studyId = idService.next(systematicStudyId)
+            repository.insert(factory.reviewDocument(systematicStudyId, studyId))
+            val doc = factory.reviewerStudyDocument(systematicStudyId, studyId, user.id, StudyReviewStage.SELECTION)
+            reviewerStudyRepository.insert(
+                doc.copy(studyReview = doc.studyReview.copy(selectionStatus = "UNCLASSIFIED", extractionStatus = "INCLUDED"))
+            )
+
+            mockMvc.perform(
+                patch("/api/v1/systematic-study/$systematicStudyId/study-review/selection-status")
+                    .with(SecurityMockMvcRequestPostProcessors.user(user))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{ "studyReviewId": [$studyId], "status": "EXCLUDED", "criteria": [] }""")
+            ).andExpect(status().isOk)
+
+            val copy = reviewerStudyRepository.findById(
+                ReviewerStudyDocumentId(systematicStudyId, user.id, studyId, StudyReviewStage.SELECTION)
+            ).toNullable()
+            assertEquals("EXCLUDED", copy?.studyReview?.selectionStatus)
+            assertEquals("INCLUDED", copy?.studyReview?.extractionStatus)
         }
     }
 }

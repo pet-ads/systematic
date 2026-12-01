@@ -3,22 +3,25 @@ package br.all.application.study.update.implementation
 import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.review.repository.fromDto
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
-import br.all.domain.shared.exception.EntityNotFoundException
-import br.all.domain.shared.exception.UnauthorizedUserException
+import br.all.application.reviewmode.repository.toDomain
+import br.all.application.reviewmode.repository.toDto
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
 import br.all.application.study.majority.MajorityDecisionApplier
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.repository.fromDto
 import br.all.application.study.repository.toDto
-import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService.RequestModel
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusPresenter
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService
+import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService.RequestModel
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService.ResponseModel
 import br.all.application.user.CredentialsService
 import br.all.domain.model.protocol.Criterion
 import br.all.domain.model.review.SystematicStudy
 import br.all.domain.model.study.StudyReview
 import br.all.domain.model.study.StudyReviewStage
+import br.all.domain.shared.exception.EntityNotFoundException
+import br.all.domain.shared.exception.UnauthorizedUserException
+import java.util.UUID
 
 class UpdateStudyReviewSelectionService(
     private val systematicStudyRepository: SystematicStudyRepository,
@@ -46,14 +49,47 @@ class UpdateStudyReviewSelectionService(
             return
         }
 
+        if (reviewerId != null) changeReviewerStudies(presenter, request, reviewerId)
+        else changeReviewStudies(presenter, request)
+    }
+
+    private fun changeReviewerStudies(
+        presenter: UpdateStudyReviewStatusPresenter,
+        request: RequestModel,
+        reviewerId: UUID,
+    ) {
+        val repository = requireNotNull(reviewerStudyRepository) {
+            "ReviewerStudyRepository is required to classify as a reviewer."
+        }
+
         for (studyId in request.studyReviewId) {
-            val reviewerStudyDto = reviewerId?.let {
-                requireNotNull(reviewerStudyRepository) { "ReviewerStudyRepository is required to classify as a reviewer." }
-                    .findById(request.systematicStudyId, it, studyId, StudyReviewStage.SELECTION)
+            val reviewerStudyDto = repository.findById(request.systematicStudyId, reviewerId, studyId, STAGE)
+            if (reviewerStudyDto == null) {
+                presenter.prepareFailView(
+                    EntityNotFoundException("Study $studyId is not assigned to reviewer $reviewerId in stage $STAGE.")
+                )
+                return
             }
-            val studyReviewDto =
-                if (reviewerId == null) studyReviewRepository.findById(request.systematicStudyId, studyId)
-                else reviewerStudyDto?.studyReview
+
+            if (request.status.uppercase() == "DUPLICATED") {
+                val message = "Duplication request must indicate the duplicate study. Please use the proper feature."
+                presenter.prepareFailView(IllegalArgumentException(message))
+                return
+            }
+
+            val reviewerStudy = reviewerStudyDto.toDomain()
+            reviewerStudy.classify(request.status, request.criteria)
+
+            repository.saveOrUpdate(reviewerStudy.toDto())
+            majorityApplier?.apply(request.systematicStudyId, studyId, STAGE)
+        }
+
+        presenter.prepareSuccessView(ResponseModel(request.userId, request.systematicStudyId, request.studyReviewId))
+    }
+
+    private fun changeReviewStudies(presenter: UpdateStudyReviewStatusPresenter, request: RequestModel) {
+        for (studyId in request.studyReviewId) {
+            val studyReviewDto = studyReviewRepository.findById(request.systematicStudyId, studyId)
             if(studyReviewDto == null) {
                 presenter.prepareFailView(EntityNotFoundException("Study review of id ${request.systematicStudyId} not found."))
                 return
@@ -87,15 +123,13 @@ class UpdateStudyReviewSelectionService(
                 studyReview.addSelectionCriterion(criterion)
             }
 
-            if (reviewerStudyDto != null) {
-                requireNotNull(reviewerStudyRepository)
-                    .saveOrUpdate(reviewerStudyDto.copy(studyReview = studyReview.toDto()))
-                majorityApplier?.apply(request.systematicStudyId, studyId, StudyReviewStage.SELECTION)
-            } else {
-                studyReviewRepository.saveOrUpdate(studyReview.toDto())
-            }
+            studyReviewRepository.saveOrUpdate(studyReview.toDto())
         }
 
         presenter.prepareSuccessView(ResponseModel(request.userId, request.systematicStudyId, request.studyReviewId))
+    }
+
+    private companion object {
+        val STAGE = StudyReviewStage.SELECTION
     }
 }

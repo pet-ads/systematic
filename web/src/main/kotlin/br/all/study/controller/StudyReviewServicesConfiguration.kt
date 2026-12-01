@@ -161,11 +161,10 @@ class StudyReviewServicesConfiguration {
     @Bean
     fun markReviewerStudyAsDuplicatedService(
         systematicStudyRepository: SystematicStudyRepository,
-        studyReviewRepository: StudyReviewRepository,
         reviewerStudyRepository: ReviewerStudyRepository,
         credentialsService: CredentialsService
     ) = MarkReviewerStudyAsDuplicatedServiceImpl(
-        systematicStudyRepository, studyReviewRepository, reviewerStudyRepository, credentialsService
+        systematicStudyRepository, reviewerStudyRepository, credentialsService
     )
 
     @Bean
