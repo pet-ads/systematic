@@ -36,6 +36,7 @@ interface StudyReviewRepository {
     ): Page<StudyReviewDto>
 
     fun findAllIncludedInSelection(systematicStudyId: UUID): List<StudyReviewDto>
+    fun existsBySystematicStudyIdAndSelectionStatusUnclassified(systematicStudyId: UUID): Boolean
 }
 
 data class AnswerDto(

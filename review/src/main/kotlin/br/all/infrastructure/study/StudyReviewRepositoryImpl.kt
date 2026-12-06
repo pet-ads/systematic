@@ -130,5 +130,8 @@ open class  StudyReviewRepositoryImpl(private val repository: MongoStudyReviewRe
         repository
             .findAllById_SystematicStudyIdAndSelectionStatus(systematicStudyId, "INCLUDED")
             .map { it.toDto() }
+
+    override fun existsBySystematicStudyIdAndSelectionStatusUnclassified(systematicStudyId: UUID): Boolean =
+        repository.existsById_SystematicStudyIdAndSelectionStatus(systematicStudyId, SelectionStatus.UNCLASSIFIED)
 }
 

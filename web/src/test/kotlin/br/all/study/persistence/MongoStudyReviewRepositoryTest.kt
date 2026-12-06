@@ -3,6 +3,7 @@ package br.all.study.persistence
 import br.all.infrastructure.shared.toNullable
 import br.all.infrastructure.study.MongoStudyReviewRepository
 import br.all.infrastructure.study.StudyReviewIdGeneratorService
+import br.all.domain.model.study.SelectionStatus
 import br.all.study.utils.TestDataFactory
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -93,6 +94,20 @@ class MongoStudyReviewRepositoryTest  @Autowired constructor(
         sut.findAndUpdateAttributeById(studyReview.id, "selectionStatus", newStatus)
         val result = sut.findById(studyReview.id)
         assertEquals(newStatus, result.toNullable()?.selectionStatus)
+    }
+
+    @Test
+    fun `Should check if a review has unclassified studies in selection`() {
+        sut.insert(factory.reviewDocument(reviewId, idService.next(reviewId)))
+
+        assertTrue(sut.existsById_SystematicStudyIdAndSelectionStatus(reviewId, SelectionStatus.UNCLASSIFIED))
+    }
+
+    @Test
+    fun `Should return false if a review has no unclassified studies in selection`() {
+        sut.insert(factory.reviewDocument(reviewId, idService.next(reviewId), selectionStatus = "INCLUDED"))
+
+        assertTrue(!sut.existsById_SystematicStudyIdAndSelectionStatus(reviewId, SelectionStatus.UNCLASSIFIED))
     }
 
     @Test

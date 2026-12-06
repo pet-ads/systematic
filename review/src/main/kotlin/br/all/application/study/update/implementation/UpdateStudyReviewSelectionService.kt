@@ -10,6 +10,7 @@ import br.all.application.study.majority.MajorityDecisionApplier
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.repository.fromDto
 import br.all.application.study.repository.toDto
+import br.all.domain.model.study.SelectionStatus
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService.RequestModel
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusPresenter
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService
@@ -94,6 +95,11 @@ class UpdateStudyReviewSelectionService(
             } else {
                 studyReviewRepository.saveOrUpdate(studyReview.toDto())
             }
+        }
+
+        if (request.status.uppercase() != SelectionStatus.UNCLASSIFIED.name) {
+            val isLastStudyInSelection = !studyReviewRepository
+                .existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
         }
 
         presenter.prepareSuccessView(ResponseModel(request.userId, request.systematicStudyId, request.studyReviewId))
