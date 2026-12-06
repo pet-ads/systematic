@@ -11,6 +11,7 @@ import br.all.application.study.util.TestDataFactory
 import br.all.application.user.CredentialsService
 import br.all.application.util.PreconditionCheckerMockingNew
 import br.all.domain.model.study.StudyReviewStage
+import br.all.domain.model.study.SelectionStatus
 import br.all.domain.shared.exception.UnauthorizedUserException
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -63,6 +64,24 @@ class UpdateStudyReviewSelectionStatusServiceTest {
     @Tag("ValidClasses")
     @DisplayName("When successfully updating a Study Review's selection status")
     inner class WhenSuccessfullyUpdatingAStudyReviewSelection {
+        @Test
+        fun `should verify if the updated study is the last one in selection`() {
+            val dto = factory.generateDto()
+            val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns false
+
+            sut.changeStatus(presenter, request)
+
+            verify(exactly = 1) {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            }
+        }
+
         @Test
         fun `should successfully update a Study Review's selection status`() {
             val dto = factory.generateDto()
