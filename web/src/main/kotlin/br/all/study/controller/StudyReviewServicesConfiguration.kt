@@ -6,6 +6,7 @@ import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.reviewmode.repository.ReviewModeRepository
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.ReviewerStudySearchRepository
+import br.all.application.reviewmode.assign.AssignStudiesService
 import br.all.application.shared.service.AuthorizationService
 import br.all.application.study.create.CreateStudyReviewServiceImpl
 import br.all.application.study.find.presenter.FindAllStudyReviewsBySourcePresenter
@@ -119,9 +120,10 @@ class StudyReviewServicesConfiguration {
         reviewerStudyRepository: ReviewerStudyRepository,
         majorityApplier: MajorityDecisionApplier,
         reviewModeRepository: ReviewModeRepository,
+        assignStudiesService: AssignStudiesService,
     ) = UpdateStudyReviewSelectionService(
         systematicStudyRepository, studyReviewRepository, credentialsService, reviewerStudyRepository, majorityApplier,
-        reviewModeRepository
+        reviewModeRepository, assignStudiesService
     )
 
     @Bean

@@ -4,6 +4,8 @@ import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.review.repository.fromDto
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.ReviewModeRepository
+import br.all.application.reviewmode.assign.AssignStudiesPresenter
+import br.all.application.reviewmode.assign.AssignStudiesService
 import br.all.domain.shared.exception.EntityNotFoundException
 import br.all.domain.shared.exception.UnauthorizedUserException
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
@@ -29,6 +31,7 @@ class UpdateStudyReviewSelectionService(
     private val reviewerStudyRepository: ReviewerStudyRepository? = null,
     private val majorityApplier: MajorityDecisionApplier? = null,
     private val reviewModeRepository: ReviewModeRepository,
+    private val assignStudiesService: AssignStudiesService,
 ) : UpdateStudyReviewStatusService {
 
     override fun changeStatus(presenter: UpdateStudyReviewStatusPresenter, request: RequestModel){
@@ -102,10 +105,41 @@ class UpdateStudyReviewSelectionService(
             !studyReviewRepository
                 .existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
 
+        var redistributionErrorMessage: String? = null
+
         if (isLastStudyInSelection) {
-            reviewModeRepository.findById(request.systematicStudyId)
+            val reviewMode = reviewModeRepository.findById(request.systematicStudyId)
+            if (reviewMode?.extraction != null) {
+                var assignmentError: Throwable? = null
+                val assignmentPresenter = object : AssignStudiesPresenter {
+                    override fun prepareSuccessView(response: AssignStudiesService.ResponseModel) = Unit
+                    override fun prepareFailView(throwable: Throwable) {
+                        assignmentError = throwable
+                    }
+                    override fun isDone() = assignmentError != null
+                }
+                assignStudiesService.assign(
+                    assignmentPresenter,
+                    AssignStudiesService.RequestModel(
+                        request.userId,
+                        request.systematicStudyId,
+                        StudyReviewStage.EXTRACTION
+                    )
+                )
+                redistributionErrorMessage = assignmentError?.message
+            } else if (reviewMode?.selection != null) {
+                redistributionErrorMessage = "Extraction review mode is not configured; studies were not redistributed."
+            }
         }
 
-        presenter.prepareSuccessView(ResponseModel(request.userId, request.systematicStudyId, request.studyReviewId))
+        presenter.prepareSuccessView(
+            ResponseModel(
+                request.userId,
+                request.systematicStudyId,
+                request.studyReviewId,
+                redistributionError = redistributionErrorMessage != null,
+                redistributionErrorMessage = redistributionErrorMessage,
+            )
+        )
     }
 }

@@ -100,14 +100,14 @@ class MongoStudyReviewRepositoryTest  @Autowired constructor(
     fun `Should check if a review has unclassified studies in selection`() {
         sut.insert(factory.reviewDocument(reviewId, idService.next(reviewId)))
 
-        assertTrue(sut.existsById_SystematicStudyIdAndSelectionStatus(reviewId, SelectionStatus.UNCLASSIFIED))
+        assertTrue(sut.existsById_SystematicStudyIdAndSelectionStatus(reviewId, "UNCLASSIFIED"))
     }
 
     @Test
     fun `Should return false if a review has no unclassified studies in selection`() {
         sut.insert(factory.reviewDocument(reviewId, idService.next(reviewId), selectionStatus = "INCLUDED"))
 
-        assertTrue(!sut.existsById_SystematicStudyIdAndSelectionStatus(reviewId, SelectionStatus.UNCLASSIFIED))
+        assertTrue(!sut.existsById_SystematicStudyIdAndSelectionStatus(reviewId, "UNCLASSIFIED"))
     }
 
     @Test

@@ -132,6 +132,6 @@ open class  StudyReviewRepositoryImpl(private val repository: MongoStudyReviewRe
             .map { it.toDto() }
 
     override fun existsBySystematicStudyIdAndSelectionStatusUnclassified(systematicStudyId: UUID): Boolean =
-        repository.existsById_SystematicStudyIdAndSelectionStatus(systematicStudyId, SelectionStatus.UNCLASSIFIED)
+        repository.existsById_SystematicStudyIdAndSelectionStatus(systematicStudyId, "UNCLASSIFIED")
 }
 

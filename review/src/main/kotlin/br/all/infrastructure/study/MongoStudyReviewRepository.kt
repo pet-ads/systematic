@@ -72,6 +72,6 @@ interface MongoStudyReviewRepository : MongoRepository<StudyReviewDocument, Stud
 
     fun existsById_SystematicStudyIdAndSelectionStatus(
         systematicStudyId: UUID,
-        selectionStatus: SelectionStatus
+        selectionStatus: String
     ): Boolean
 }

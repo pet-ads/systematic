@@ -19,7 +19,9 @@ interface UpdateStudyReviewStatusService {
     class ResponseModel(
         val userId: UUID,
         val systematicStudyId: UUID,
-        val studyReviewId: List<Long>
+        val studyReviewId: List<Long>,
+        val redistributionError: Boolean = false,
+        val redistributionErrorMessage: String? = null,
     )
 
 }
