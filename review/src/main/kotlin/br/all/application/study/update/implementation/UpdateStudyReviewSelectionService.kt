@@ -3,6 +3,7 @@ package br.all.application.study.update.implementation
 import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.review.repository.fromDto
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
+import br.all.application.reviewmode.repository.ReviewModeRepository
 import br.all.domain.shared.exception.EntityNotFoundException
 import br.all.domain.shared.exception.UnauthorizedUserException
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
@@ -27,6 +28,7 @@ class UpdateStudyReviewSelectionService(
     private val credentialsService: CredentialsService,
     private val reviewerStudyRepository: ReviewerStudyRepository? = null,
     private val majorityApplier: MajorityDecisionApplier? = null,
+    private val reviewModeRepository: ReviewModeRepository,
 ) : UpdateStudyReviewStatusService {
 
     override fun changeStatus(presenter: UpdateStudyReviewStatusPresenter, request: RequestModel){
@@ -34,7 +36,6 @@ class UpdateStudyReviewSelectionService(
 
         val systematicStudyDto = systematicStudyRepository.findById(request.systematicStudyId)
         val systematicStudy = systematicStudyDto?.let { SystematicStudy.fromDto(it) }
-
         presenter.prepareIfFailsPreconditions(user, systematicStudy)
 
         if(presenter.isDone()) return
@@ -97,9 +98,12 @@ class UpdateStudyReviewSelectionService(
             }
         }
 
-        if (request.status.uppercase() != SelectionStatus.UNCLASSIFIED.name) {
-            val isLastStudyInSelection = !studyReviewRepository
+        val isLastStudyInSelection = request.status.uppercase() != SelectionStatus.UNCLASSIFIED.name &&
+            !studyReviewRepository
                 .existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+
+        if (isLastStudyInSelection) {
+            reviewModeRepository.findById(request.systematicStudyId)
         }
 
         presenter.prepareSuccessView(ResponseModel(request.userId, request.systematicStudyId, request.studyReviewId))

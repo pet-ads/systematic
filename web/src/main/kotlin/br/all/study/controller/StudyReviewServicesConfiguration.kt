@@ -118,8 +118,10 @@ class StudyReviewServicesConfiguration {
         credentialsService: CredentialsService,
         reviewerStudyRepository: ReviewerStudyRepository,
         majorityApplier: MajorityDecisionApplier,
+        reviewModeRepository: ReviewModeRepository,
     ) = UpdateStudyReviewSelectionService(
-        systematicStudyRepository, studyReviewRepository, credentialsService, reviewerStudyRepository, majorityApplier
+        systematicStudyRepository, studyReviewRepository, credentialsService, reviewerStudyRepository, majorityApplier,
+        reviewModeRepository
     )
 
     @Bean
