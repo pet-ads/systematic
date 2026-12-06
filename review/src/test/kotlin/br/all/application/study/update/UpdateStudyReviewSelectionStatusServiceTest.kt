@@ -2,6 +2,7 @@ package br.all.application.study.update
 
 import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
+import br.all.application.reviewmode.repository.ReviewModeRepository
 import br.all.application.study.majority.MajorityDecisionApplier
 import br.all.domain.shared.exception.EntityNotFoundException
 import br.all.application.study.repository.StudyReviewRepository
@@ -31,13 +32,15 @@ class UpdateStudyReviewSelectionStatusServiceTest {
     @MockK private lateinit var credentialService: CredentialsService
     @MockK(relaxed = true) private lateinit var presenter: UpdateStudyReviewStatusPresenter
     @MockK private lateinit var reviewerStudyRepository: ReviewerStudyRepository
+    @MockK(relaxed = true) private lateinit var reviewModeRepository: ReviewModeRepository
     @MockK(relaxed = true) private lateinit var majorityApplier: MajorityDecisionApplier
 
 
     private lateinit var sut: UpdateStudyReviewSelectionService
 
     private fun reviewerSut() = UpdateStudyReviewSelectionService(
-        systematicStudyRepository, studyReviewRepository, credentialService, reviewerStudyRepository, majorityApplier
+        systematicStudyRepository, studyReviewRepository, credentialService, reviewerStudyRepository, majorityApplier,
+        reviewModeRepository
     )
 
     private lateinit var factory: TestDataFactory
@@ -57,6 +60,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
             systematicStudyRepository,
             studyReviewRepository,
             credentialService,
+            reviewModeRepository = reviewModeRepository,
         )
     }
 
@@ -79,7 +83,25 @@ class UpdateStudyReviewSelectionStatusServiceTest {
 
             verify(exactly = 1) {
                 studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+                reviewModeRepository.findById(request.systematicStudyId)
             }
+        }
+
+        @Test
+        fun `should return if it is not the last one in selection`() {
+            val dto = factory.generateDto()
+            val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns true
+
+            sut.changeStatus(presenter, request)
+
+            verify(exactly = 1) { presenter.prepareSuccessView(any()) }
+            verify(exactly = 0) { reviewModeRepository.findById(any()) }
         }
 
         @Test
