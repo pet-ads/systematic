@@ -3,16 +3,20 @@ package br.all.application.study.update
 import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.ReviewModeRepository
+import br.all.application.reviewmode.repository.ReviewModeDto
+import br.all.application.reviewmode.repository.SplitDto
+import br.all.application.reviewmode.assign.AssignStudiesService
 import br.all.application.study.majority.MajorityDecisionApplier
 import br.all.domain.shared.exception.EntityNotFoundException
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.update.implementation.UpdateStudyReviewSelectionService
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusPresenter
+import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService
+import br.all.application.study.update.interfaces.UpdateStudyReviewStatusService.ResponseModel
 import br.all.application.study.util.TestDataFactory
 import br.all.application.user.CredentialsService
 import br.all.application.util.PreconditionCheckerMockingNew
 import br.all.domain.model.study.StudyReviewStage
-import br.all.domain.model.study.SelectionStatus
 import br.all.domain.shared.exception.UnauthorizedUserException
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -20,6 +24,7 @@ import io.mockk.junit5.MockKExtension
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.extension.ExtendWith
 import java.util.UUID
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 @Tag("UnitTest")
@@ -33,6 +38,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
     @MockK(relaxed = true) private lateinit var presenter: UpdateStudyReviewStatusPresenter
     @MockK private lateinit var reviewerStudyRepository: ReviewerStudyRepository
     @MockK(relaxed = true) private lateinit var reviewModeRepository: ReviewModeRepository
+    @MockK(relaxed = true) private lateinit var assignStudiesService: AssignStudiesService
     @MockK(relaxed = true) private lateinit var majorityApplier: MajorityDecisionApplier
 
 
@@ -40,7 +46,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
 
     private fun reviewerSut() = UpdateStudyReviewSelectionService(
         systematicStudyRepository, studyReviewRepository, credentialService, reviewerStudyRepository, majorityApplier,
-        reviewModeRepository
+        reviewModeRepository, assignStudiesService
     )
 
     private lateinit var factory: TestDataFactory
@@ -61,6 +67,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
             studyReviewRepository,
             credentialService,
             reviewModeRepository = reviewModeRepository,
+            assignStudiesService = assignStudiesService,
         )
     }
 
@@ -68,25 +75,6 @@ class UpdateStudyReviewSelectionStatusServiceTest {
     @Tag("ValidClasses")
     @DisplayName("When successfully updating a Study Review's selection status")
     inner class WhenSuccessfullyUpdatingAStudyReviewSelection {
-        @Test
-        fun `should verify if the updated study is the last one in selection`() {
-            val dto = factory.generateDto()
-            val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
-
-            preconditionCheckerMocking.makeEverythingWork()
-            every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
-            every {
-                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
-            } returns false
-
-            sut.changeStatus(presenter, request)
-
-            verify(exactly = 1) {
-                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
-                reviewModeRepository.findById(request.systematicStudyId)
-            }
-        }
-
         @Test
         fun `should return if it is not the last one in selection`() {
             val dto = factory.generateDto()
@@ -105,6 +93,79 @@ class UpdateStudyReviewSelectionStatusServiceTest {
         }
 
         @Test
+        fun `should ignore redistribution if review mode is not configured`() {
+            val dto = factory.generateDto()
+            val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns false
+            every { reviewModeRepository.findById(request.systematicStudyId) } returns null
+
+            sut.changeStatus(presenter, request)
+
+            verify(exactly = 0) { assignStudiesService.assign(any(), any()) }
+        }
+
+        @Test
+        fun `should return payload with error if extraction review mode is not configured`() {
+            val dto = factory.generateDto()
+            val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns false
+            every { reviewModeRepository.findById(request.systematicStudyId) } returns ReviewModeDto(
+                systematicStudyId = request.systematicStudyId,
+                selection = SplitDto(reviewers = listOf(factory.researcherId), reviewPerStudy = 1),
+            )
+
+            sut.changeStatus(presenter, request)
+
+            verify(exactly = 0) { assignStudiesService.assign(any(), any()) }
+            val response = slot<ResponseModel>()
+            verify { presenter.prepareSuccessView(capture(response)) }
+            assertEquals(true, response.captured.redistributionError)
+            assertEquals(
+                "Extraction review mode is not configured; studies were not redistributed.",
+                response.captured.redistributionErrorMessage
+            )
+        }
+
+        @Test
+        fun `should call assign studies for extraction`() {
+            val dto = factory.generateDto()
+            val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns false
+            every { reviewModeRepository.findById(request.systematicStudyId) } returns ReviewModeDto(
+                systematicStudyId = request.systematicStudyId,
+                extraction = SplitDto(reviewers = listOf(factory.researcherId), reviewPerStudy = 1),
+            )
+
+            sut.changeStatus(presenter, request)
+
+            verify(exactly = 1) {
+                assignStudiesService.assign(
+                    any(),
+                    AssignStudiesService.RequestModel(
+                        request.userId,
+                        request.systematicStudyId,
+                        StudyReviewStage.EXTRACTION
+                    )
+                )
+            }
+        }
+
+        @Test
         fun `should successfully update a Study Review's selection status`() {
             val dto = factory.generateDto()
             val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1", "criteria2"))
@@ -112,6 +173,9 @@ class UpdateStudyReviewSelectionStatusServiceTest {
             preconditionCheckerMocking.makeEverythingWork()
 
             every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns true
 
             sut.changeStatus(presenter, request)
 
@@ -133,6 +197,9 @@ class UpdateStudyReviewSelectionStatusServiceTest {
                 reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
             } returns copy
             every { reviewerStudyRepository.saveOrUpdate(any()) } just Runs
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns true
 
             reviewerSut().changeStatus(presenter, request)
 
@@ -151,6 +218,9 @@ class UpdateStudyReviewSelectionStatusServiceTest {
 
             preconditionCheckerMocking.makeEverythingWork()
             every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns true
 
             reviewerSut().changeStatus(presenter, request)
 
