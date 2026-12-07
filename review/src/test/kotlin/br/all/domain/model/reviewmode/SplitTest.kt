@@ -293,6 +293,23 @@ class SplitTest {
                     { assertTrue(30L in result.getValue(trio[2])) }
                 )
             }
+
+            @Test
+            fun `should work when enough reviewers have reviewed all available studies`() {
+                val split = Split(trio, reviewPerStudy = 2)
+                val studies = (1L..30L).toList()
+                val reviewerSelectionStudies = mapOf(
+                    trio[0] to studies.toSet(),
+                    trio[1] to studies.toSet()
+                )
+
+                val result = split.assignExtraction(studies, emptyMap(), reviewerSelectionStudies)
+
+                assertAll(
+                    { studies.forEach { study -> assertEquals(2, result.values.count { study in it }) } },
+                    { assertEquals(listOf(20, 20, 20), trio.map { result.getValue(it).size }.sorted()) }
+                )
+            }
         }
     }
 }
