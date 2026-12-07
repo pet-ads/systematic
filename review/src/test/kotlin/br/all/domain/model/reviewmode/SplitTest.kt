@@ -218,6 +218,15 @@ class SplitTest {
                     split.assignExtraction(listOf(1L), mapOf(notConfigured to 1), emptyMap())
                 }
             }
+
+            @Test
+            fun `should not assign when reviewer quantity is negative`() {
+                val split = Split(reviewers, reviewPerStudy = 1)
+
+                assertThrows<IllegalArgumentException> {
+                    split.assignExtraction(listOf(1L), mapOf(reviewers[0] to -1), emptyMap())
+                }
+            }
         }
 
         @Nested
