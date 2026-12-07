@@ -4,6 +4,7 @@ import br.all.domain.shared.user.ResearcherId
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Tag
@@ -241,6 +242,29 @@ class SplitTest {
                 assertAll(
                     { assertEquals(0, result.getValue(reviewers[0]).size) },
                     { assertEquals(1, result.getValue(reviewers[1]).size) }
+                )
+            }
+
+            @Test
+            fun `should use the same studies of selection when possible`() {
+                val trio = List(3) { ResearcherId(UUID.randomUUID()) }
+                val split = Split(trio, reviewPerStudy = 2)
+                val studies = (1L..30L).toList()
+                val firstHalf = studies.take(15).toSet()
+                val secondHalf = studies.drop(15).toSet()
+                val reviewerSelectionStudies = mapOf(
+                    trio[0] to studies.toSet(),
+                    trio[1] to firstHalf,
+                    trio[2] to secondHalf
+                )
+
+                val result = split.assignExtraction(studies, emptyMap(), reviewerSelectionStudies)
+
+                assertAll(
+                    { assertEquals(listOf(20, 20, 20), trio.map { result.getValue(it).size }.sorted()) },
+                    { assertTrue(1L in result.getValue(trio[0])) },
+                    { assertTrue(1L in result.getValue(trio[1])) },
+                    { assertTrue(30L in result.getValue(trio[2])) }
                 )
             }
         }
