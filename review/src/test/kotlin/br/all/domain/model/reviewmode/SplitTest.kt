@@ -63,8 +63,8 @@ class SplitTest {
     }
 
     @Nested
-    @DisplayName("When splitting")
-    inner class WhenSplitting {
+    @DisplayName("When assigning")
+    inner class WhenAssigning {
         @Nested
         @Tag("InvalidClasses")
         @DisplayName("And providing invalid states")
@@ -170,6 +170,25 @@ class SplitTest {
                 val result = split.assign(studies, emptyMap())
 
                 assertEquals(listOf(7, 7, 6), trio.map { result.getValue(it).size })
+            }
+        }
+    }
+
+
+    @Nested
+    @DisplayName("When assigning On Extraction")
+    inner class WhenAssigningOnExtraction {
+        @Nested
+        @Tag("InvalidClasses")
+        @DisplayName("And providing invalid states")
+        inner class AndProvidingInvalidStates{
+            @Test
+            fun `should not split when there are no available studies`() {
+                val split = Split(reviewers, reviewPerStudy = 1)
+
+                assertThrows<IllegalArgumentException> {
+                    split.assignExtraction(emptyList(), emptyMap(), emptyMap())
+                }
             }
         }
     }
