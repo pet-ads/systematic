@@ -9,6 +9,7 @@ class Split(
 ) : ReviewMode {
     init {
         require(reviewers.isNotEmpty()) { "Split needs at least one reviewer" }
+        require(reviewers.distinct().size == reviewers.size) { "Split reviewers must be unique" }
         require(reviewPerStudy in 1..reviewers.size) {
             "Review per study must be between 1 and the number of reviewers"
         }
