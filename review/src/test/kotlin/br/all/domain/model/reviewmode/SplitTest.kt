@@ -183,11 +183,22 @@ class SplitTest {
         @DisplayName("And providing invalid states")
         inner class AndProvidingInvalidStates{
             @Test
-            fun `should not split when there are no available studies`() {
+            fun `should not assign when there are no available studies`() {
                 val split = Split(reviewers, reviewPerStudy = 1)
 
                 assertThrows<IllegalArgumentException> {
                     split.assignExtraction(emptyList(), emptyMap(), emptyMap())
+                }
+            }
+
+            @Test
+            fun `should not assign when selection studies contain a researcher not configured in the split`() {
+                val split = Split(reviewers, reviewPerStudy = 1)
+                val notConfigured = ResearcherId(UUID.randomUUID())
+                val selectionStudies = mapOf(notConfigured to setOf(1L))
+
+                assertThrows<IllegalArgumentException> {
+                    split.assignExtraction(listOf(2L), emptyMap(), selectionStudies)
                 }
             }
         }
