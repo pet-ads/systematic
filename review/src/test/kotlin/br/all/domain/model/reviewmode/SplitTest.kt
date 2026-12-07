@@ -218,6 +218,20 @@ class SplitTest {
                     assertEquals(2, result.values.count { study in it })
                 }
             }
+
+            @Test
+            fun `should give fewer new studies to reviewers who already have more studies`() {
+                val split = Split(reviewers, reviewPerStudy = 1)
+                val study = 1L
+                val reviewerQuantStudies = mapOf(reviewers[0] to 2, reviewers[1] to 1)
+
+                val result = split.assignExtraction(listOf(study), reviewerQuantStudies, emptyMap())
+
+                assertAll(
+                    { assertEquals(0, result.getValue(reviewers[0]).size) },
+                    { assertEquals(1, result.getValue(reviewers[1]).size) }
+                )
+            }
         }
     }
 }
