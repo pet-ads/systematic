@@ -27,6 +27,8 @@ class SplitTest {
         reviewers[1] to setOf(102L),
     )
 
+    private val trio = List(3) { ResearcherId(UUID.randomUUID()) }
+
     @Nested
     @DisplayName("When creating a new Split")
     inner class WhenCreatingANewSplit {
@@ -120,7 +122,6 @@ class SplitTest {
 
             @Test
             fun `should give a study only to the missing reviewers when some already have it`() {
-                val trio = List(3) { ResearcherId(UUID.randomUUID()) }
                 val split = Split(trio, reviewPerStudy = 2)
                 val study = 1L
                 val reviewerStudies = mapOf(trio[0] to setOf(study))
@@ -147,7 +148,6 @@ class SplitTest {
 
             @Test
             fun `should give fewer new studies to reviewers who already have more studies`() {
-                val trio = List(3) { ResearcherId(UUID.randomUUID()) }
                 val split = Split(trio, reviewPerStudy = 1)
                 val reviewerStudies = mapOf(trio[0] to (100L..104L).toSet())
                 val studies = (1L..6L).toList()
@@ -163,7 +163,6 @@ class SplitTest {
 
             @Test
             fun `should balance new studies as evenly as possible when no reviewer has studies yet`() {
-                val trio = List(3) { ResearcherId(UUID.randomUUID()) }
                 val split = Split(trio, reviewPerStudy = 2)
                 val studies = (1L..10L).toList()
 
@@ -199,6 +198,24 @@ class SplitTest {
 
                 assertThrows<IllegalArgumentException> {
                     split.assignExtraction(listOf(2L), emptyMap(), selectionStudies)
+                }
+            }
+        }
+
+        @Nested
+        @Tag("ValidClasses")
+        @DisplayName("And providing valid states")
+        inner class AndProvidingValidStates {
+            @Test
+            fun `should give every study to exactly reviewPerStudy reviewers`() {
+                val trio = List(3) { ResearcherId(UUID.randomUUID()) }
+                val split = Split(trio, reviewPerStudy = 2)
+                val studies = (1L..10L).toList()
+
+                val result = split.assignExtraction(studies, emptyMap(), emptyMap())
+
+                studies.forEach { study ->
+                    assertEquals(2, result.values.count { study in it })
                 }
             }
         }
