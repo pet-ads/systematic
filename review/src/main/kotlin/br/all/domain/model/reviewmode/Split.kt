@@ -52,6 +52,9 @@ class Split(
         reviewerSelectionStudies: Map<ResearcherId, Set<Long>>
     ): Map<ResearcherId, Set<Long>> {
         require(availableStudies.isNotEmpty()) { "There must be at least one available study to split" }
+        require(reviewerSelectionStudies.keys.all { it in reviewers }) {
+            "Reviewer studies can only contain researchers configured in the split"
+        }
 
         return reviewers.associateWith { emptySet() }
     }
