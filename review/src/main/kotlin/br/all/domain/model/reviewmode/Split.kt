@@ -55,6 +55,9 @@ class Split(
         require(reviewerSelectionStudies.keys.all { it in reviewers }) {
             "Reviewer studies can only contain researchers configured in the split"
         }
+        require(reviewerQuantStudies.keys.all { it in reviewers }) {
+            "Reviewer quantity studies can only contain researchers configured in the split"
+        }
 
         val load = reviewers.associateWith { reviewerQuantStudies[it] ?: 0 }.toMutableMap()
         val result = reviewers.associateWith { mutableSetOf<Long>() }
