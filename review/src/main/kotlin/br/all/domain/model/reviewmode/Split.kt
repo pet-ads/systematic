@@ -56,6 +56,19 @@ class Split(
             "Reviewer studies can only contain researchers configured in the split"
         }
 
-        return reviewers.associateWith { emptySet() }
+        val load = reviewers.associateWith { reviewerQuantStudies[it] ?: 0 }.toMutableMap()
+        val result = reviewers.associateWith { mutableSetOf<Long>() }
+
+        availableStudies.forEach { study ->
+            reviewers
+                .sortedBy { load.getValue(it) }
+                .take(reviewPerStudy)
+                .forEach { reviewer ->
+                    result.getValue(reviewer).add(study)
+                    load[reviewer] = load.getValue(reviewer) + 1
+                }
+        }
+
+        return result
     }
 }
