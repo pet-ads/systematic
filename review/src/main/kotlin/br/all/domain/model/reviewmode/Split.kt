@@ -61,7 +61,10 @@ class Split(
 
         availableStudies.forEach { study ->
             reviewers
-                .sortedBy { load.getValue(it) }
+                .sortedWith(
+                    compareBy<ResearcherId> { load.getValue(it) }
+                        .thenByDescending { study in (reviewerSelectionStudies[it] ?: emptySet()) }
+                )
                 .take(reviewPerStudy)
                 .forEach { reviewer ->
                     result.getValue(reviewer).add(study)
