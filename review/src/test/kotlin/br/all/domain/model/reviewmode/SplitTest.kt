@@ -52,6 +52,13 @@ class SplitTest {
             fun `should not create split without reviewers`() {
                 assertThrows<IllegalArgumentException> { Split(emptyList(), reviewPerStudy = 1) }
             }
+
+            @Test
+            fun `should not create split with duplicated reviewers`() {
+                val duplicatedReviewers = listOf(reviewers[0], reviewers[0], reviewers[1])
+
+                assertThrows<IllegalArgumentException> { Split(duplicatedReviewers, reviewPerStudy = 2) }
+            }
         }
 
         @Nested
@@ -199,6 +206,16 @@ class SplitTest {
 
                 assertThrows<IllegalArgumentException> {
                     split.assignExtraction(listOf(2L), emptyMap(), selectionStudies)
+                }
+            }
+
+            @Test
+            fun `should not assign when reviewer quantities contain a researcher not configured in the split`() {
+                val split = Split(reviewers, reviewPerStudy = 1)
+                val notConfigured = ResearcherId(UUID.randomUUID())
+
+                assertThrows<IllegalArgumentException> {
+                    split.assignExtraction(listOf(1L), mapOf(notConfigured to 1), emptyMap())
                 }
             }
         }
