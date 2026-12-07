@@ -9,4 +9,10 @@ sealed interface ReviewMode{
         availableStudies: List<Long>,
         reviewerStudies: Map<ResearcherId, Set<Long>>,
     ): Map<ResearcherId, Set<Long>>
+
+    fun assignExtraction(
+        availableStudies: List<Long>,
+        reviewerQuantStudies: Map<ResearcherId, Int>,
+        reviewerSelectionStudies: Map<ResearcherId, Set<Long>>,
+    ): Map<ResearcherId, Set<Long>>
 }

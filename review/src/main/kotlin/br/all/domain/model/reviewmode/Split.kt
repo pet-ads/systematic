@@ -45,4 +45,14 @@ class Split(
 
         return result
     }
+
+    override fun assignExtraction(
+        availableStudies: List<Long>,
+        reviewerQuantStudies: Map<ResearcherId, Int>,
+        reviewerSelectionStudies: Map<ResearcherId, Set<Long>>
+    ): Map<ResearcherId, Set<Long>> {
+        require(availableStudies.isNotEmpty()) { "There must be at least one available study to split" }
+
+        return reviewers.associateWith { emptySet() }
+    }
 }

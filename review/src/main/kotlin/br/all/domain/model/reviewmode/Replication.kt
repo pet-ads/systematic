@@ -32,6 +32,14 @@ class Replication(
         return result
     }
 
+    override fun assignExtraction(
+        availableStudies: List<Long>,
+        reviewerQuantStudies: Map<ResearcherId, Int>,
+        reviewerSelectionStudies: Map<ResearcherId, Set<Long>>
+    ): Map<ResearcherId, Set<Long>> {
+        TODO("Not yet implemented")
+    }
+
     init {
         require(secondaryReviewers.values.all { it in 0.0..100.0 }) {
             "Each secondary percentage must be between 0 and 100"
