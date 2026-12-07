@@ -220,6 +220,17 @@ class SplitTest {
             }
 
             @Test
+            fun `should balance new studies as evenly as possible`() {
+                val trio = List(3) { ResearcherId(UUID.randomUUID()) }
+                val split = Split(trio, reviewPerStudy = 2)
+                val studies = (1L..4L).toList()
+
+                val result = split.assignExtraction(studies, emptyMap(), emptyMap())
+
+                assertEquals(listOf(2, 3, 3), trio.map { result.getValue(it).size }.sorted())
+            }
+
+            @Test
             fun `should give fewer new studies to reviewers who already have more studies`() {
                 val split = Split(reviewers, reviewPerStudy = 1)
                 val study = 1L
