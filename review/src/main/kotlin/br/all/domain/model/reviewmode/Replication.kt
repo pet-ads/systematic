@@ -41,6 +41,10 @@ class Replication(
     }
 
     init {
+        require(mainReviewer !in secondaryReviewers) {
+            "The main reviewer cannot also be a secondary reviewer"
+        }
+
         require(secondaryReviewers.values.all { it in 0.0..100.0 }) {
             "Each secondary percentage must be between 0 and 100"
         }
