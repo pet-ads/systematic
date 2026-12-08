@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @Tag("UnitTest")
@@ -18,6 +19,7 @@ class ReplicationTest {
     private val mainReviewer = ResearcherId(UUID.randomUUID())
     private val secondaryA = ResearcherId(UUID.randomUUID())
     private val secondaryB = ResearcherId(UUID.randomUUID())
+    private val secondaryC = ResearcherId(UUID.randomUUID())
     private val studies = (1L..10L).toList()
 
     @Nested
@@ -320,6 +322,26 @@ class ReplicationTest {
                 val result = replication.assignExtraction(studies, mapOf(secondaryA to 5, secondaryB to 5, mainReviewer to 10), reviewerSelectionStudies)
 
                 assertTrue(result.getValue(secondaryA).intersect(result.getValue(secondaryB)).isEmpty())
+            }
+
+            @Test
+            fun `should have balanced selection studies for each reviewer`() {
+                val replication = Replication(
+                    mainReviewer,
+                    mapOf(secondaryA to 50.0, secondaryB to 20.0, secondaryC to 30.0),
+                    noStudySharedBySecondaries = true,
+                )
+                val reviewerSelectionStudies = mapOf(
+                    secondaryA to studies.take(7).toSet(),
+                    secondaryB to studies.takeLast(5).toSet(),
+                    secondaryC to studies.drop(5).take(1).toSet(),
+                )
+
+                val result = replication.assignExtraction(studies, emptyMap(), reviewerSelectionStudies)
+
+                assertTrue(result.getValue(secondaryA).intersect(reviewerSelectionStudies.getValue(secondaryA)).isNotEmpty())
+                assertTrue(result.getValue(secondaryB).intersect(reviewerSelectionStudies.getValue(secondaryB)).isNotEmpty())
+                assertTrue(result.getValue(secondaryC).intersect(reviewerSelectionStudies.getValue(secondaryC)).isNotEmpty())
             }
         }
     }
