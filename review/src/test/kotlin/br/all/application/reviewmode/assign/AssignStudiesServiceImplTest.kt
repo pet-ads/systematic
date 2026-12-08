@@ -29,7 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import java.util.UUID
 
 @ExtendWith(MockKExtension::class)
-class AssignStudiesServiceImplTest {
+class   AssignStudiesServiceImplTest {
     @MockK
     private lateinit var studyReviewRepository: StudyReviewRepository
     @MockK(relaxUnitFun = true)
@@ -143,6 +143,9 @@ class AssignStudiesServiceImplTest {
             every {
                 reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.EXTRACTION)
             } returns emptyList()
+            every {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.SELECTION)
+            } returns existingReviewerStudies
 
             sut.assign(presenter, withExtractionRequest)
 
@@ -173,6 +176,9 @@ class AssignStudiesServiceImplTest {
                     studyId = 1L, researcherId = reviewers[0].value, stage = StudyReviewStage.EXTRACTION
                 )
             )
+            every {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.SELECTION)
+            } returns existingReviewerStudies
 
             sut.assign(presenter, withExtractionRequest)
 
@@ -189,6 +195,11 @@ class AssignStudiesServiceImplTest {
             sut.assign(presenter, withSelectionRequest)
 
             verify(exactly = 0) { studyReviewRepository.findAllIncludedInSelection(any()) }
+            verify(exactly = 1) {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(
+                    any(), StudyReviewStage.SELECTION
+                )
+            }
         }
 
         @Test
@@ -224,6 +235,9 @@ class AssignStudiesServiceImplTest {
             every {
                 reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.EXTRACTION)
             } returns emptyList()
+            every {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.SELECTION)
+            } returns existingReviewerStudies
 
             sut.assign(presenter, withExtractionRequest)
 
