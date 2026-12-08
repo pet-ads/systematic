@@ -162,5 +162,134 @@ class ReplicationTest {
 
     @Nested
     @DisplayName("When assigning on extraction")
-    inner class WhenAssigningOnExtraction
+    inner class WhenAssigningOnExtraction {
+        @Nested
+        @Tag("InvalidClasses")
+        @DisplayName("And providing invalid states")
+        inner class AndProvidingInvalidStates {
+            @Test
+            fun `should not assign when there are no available studies`() {
+                val replication = Replication(mainReviewer)
+
+                assertThrows<IllegalArgumentException> {
+                    replication.assignExtraction(emptyList(), emptyMap(), emptyMap())
+                }
+            }
+
+            @Test
+            fun `should not assign when reviewer quantity is negative`() {
+                val replication = Replication(mainReviewer)
+
+                assertThrows<IllegalArgumentException> {
+                    replication.assignExtraction(studies, mapOf(mainReviewer to -1), emptyMap())
+                }
+            }
+
+            @Test
+            fun `should not assign when reviewer quantities contain a researcher not configured in the split`() {
+                val replication = Replication(mainReviewer)
+                val notConfigured = ResearcherId(UUID.randomUUID())
+
+                assertThrows<IllegalArgumentException> {
+                    replication.assignExtraction(studies, mapOf(notConfigured to 1), emptyMap())
+                }
+            }
+
+            @Test
+            fun `should not assign when selection studies contain a researcher not configured in the split`() {
+                val replication = Replication(mainReviewer)
+                val notConfigured = ResearcherId(UUID.randomUUID())
+                val selectionStudies = mapOf(notConfigured to setOf(1L))
+
+                assertThrows<IllegalArgumentException> {
+                    replication.assignExtraction(listOf(2L), emptyMap(), selectionStudies)
+                }
+            }
+        }
+
+        @Nested
+        @Tag("ValidClasses")
+        @DisplayName("And providing valid states")
+        inner class AndProvidingValidStates {
+            @Test
+            fun `should assign every available study to the main reviewer`() {
+                val replication = Replication(mainReviewer)
+
+                val result = replication.assignExtraction(studies, emptyMap(), emptyMap())
+
+                assertEquals(studies.toSet(), result.getValue(mainReviewer))
+            }
+
+            @Test
+            fun `should assign to a secondary the configured percentage of studies`() {
+                val replication = Replication(mainReviewer, mapOf(secondaryA to 30.0))
+
+                val result = replication.assignExtraction(studies, emptyMap(), emptyMap())
+
+                assertEquals(3, result.getValue(secondaryA).size)
+            }
+
+            @Test
+            fun `should not share studies between secondaries when configured`() {
+                val replication = Replication(
+                    mainReviewer,
+                    mapOf(secondaryA to 50.0, secondaryB to 50.0),
+                    noStudySharedBySecondaries = true,
+                )
+
+                val result = replication.assignExtraction(studies, emptyMap(), emptyMap())
+
+                assertTrue(result.getValue(secondaryA).intersect(result.getValue(secondaryB)).isEmpty())
+            }
+
+            @Test
+            fun `should not exceed the number of studies when rounding without sharing`() {
+                val replication = Replication(
+                    mainReviewer,
+                    mapOf(secondaryA to 50.0, secondaryB to 50.0),
+                    noStudySharedBySecondaries = true,
+                )
+                val fiveStudies = (1L..5L).toList()
+
+                val result = replication.assignExtraction(fiveStudies, emptyMap(), emptyMap())
+                val a = result.getValue(secondaryA)
+                val b = result.getValue(secondaryB)
+
+                assertTrue(a.intersect(b).isEmpty())
+                assertEquals(5, a.size + b.size)
+            }
+
+            @Test
+            fun `should have a correct percentage of studies when reviewer already has studies`() {
+                val replication = Replication(mainReviewer, mapOf(secondaryA to 30.0))
+
+                val result = replication.assignExtraction(
+                    studies.take(8),
+                    mapOf(secondaryA to 2, mainReviewer to 2),
+                    emptyMap(),
+                )
+
+                assertEquals(1, result.getValue(secondaryA).size)
+            }
+
+            @Test
+            fun `should use the same studies of selection when possible`() {
+                val replication = Replication(
+                    mainReviewer,
+                    mapOf(secondaryA to 50.0, secondaryB to 50.0),
+                    noStudySharedBySecondaries = true,
+                )
+                val twoStudies = listOf(1L, 2L)
+                val reviewerSelectionStudies = mapOf(
+                    secondaryA to setOf(1L),
+                    secondaryB to setOf(2L),
+                )
+
+                val result = replication.assignExtraction(twoStudies, emptyMap(), reviewerSelectionStudies)
+
+                assertEquals(setOf(1L), result.getValue(secondaryA))
+                assertEquals(setOf(2L), result.getValue(secondaryB))
+            }
+        }
+    }
 }
