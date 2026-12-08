@@ -230,6 +230,19 @@ class ReplicationTest {
             }
 
             @Test
+            fun `should share studies between secondaries when configured`() {
+                val replication = Replication(
+                    mainReviewer,
+                    mapOf(secondaryA to 50.0, secondaryB to 60.0),
+                    noStudySharedBySecondaries = false,
+                )
+
+                val result = replication.assignExtraction(studies, emptyMap(), emptyMap())
+
+                assertEquals(1, result.getValue(secondaryA).intersect(result.getValue(secondaryB)).size)
+            }
+
+            @Test
             fun `should not share studies between secondaries when configured`() {
                 val replication = Replication(
                     mainReviewer,
