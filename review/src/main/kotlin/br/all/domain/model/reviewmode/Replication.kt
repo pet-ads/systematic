@@ -37,7 +37,54 @@ class Replication(
         reviewerQuantStudies: Map<ResearcherId, Int>,
         reviewerSelectionStudies: Map<ResearcherId, Set<Long>>
     ): Map<ResearcherId, Set<Long>> {
-        TODO("Not yet implemented")
+        require(availableStudies.isNotEmpty()) { "There must be at least one available study to assign" }
+        require(reviewerQuantStudies.keys.all { it in reviewers }) {
+            "Reviewer quantity studies can only contain researchers configured in the replication"
+        }
+        require(reviewerSelectionStudies.keys.all { it in reviewers }) {
+            "Reviewer selection studies can only contain researchers configured in the replication"
+        }
+        require(reviewerQuantStudies.values.all { it >= 0 }) {
+            "Reviewer quantity studies cannot be negative"
+        }
+
+        val totalStudies = availableStudies.size.toDouble() +
+            (reviewerQuantStudies[mainReviewer] ?: 0)
+        val remainingStudies = availableStudies.toMutableList()
+        val result = mutableMapOf(mainReviewer to availableStudies.toSet())
+        val quotas = secondaryReviewers.mapValues { (reviewer, percentage) ->
+            ((totalStudies * percentage / 100).roundToInt() -
+                (reviewerQuantStudies[reviewer] ?: 0)).coerceAtLeast(0)
+        }
+
+        val reviewersBySelectionScarcity = secondaryReviewers.keys.sortedBy { reviewer ->
+            reviewerSelectionStudies[reviewer].orEmpty().count { it in availableStudies }
+        }
+        reviewersBySelectionScarcity.forEach { reviewer ->
+            val quantityToAssign = quotas.getValue(reviewer)
+            val selected = reviewerSelectionStudies[reviewer].orEmpty()
+            val picked = (remainingStudies.filter { it in selected } +
+                remainingStudies.filterNot { it in selected })
+                .take(quantityToAssign)
+
+            result[reviewer] = picked.toSet()
+            remainingStudies.removeAll(picked.toSet())
+        }
+
+        if (!noStudySharedBySecondaries) {
+            reviewersBySelectionScarcity.forEach { reviewer ->
+                val remainingQuota = quotas.getValue(reviewer) - result.getValue(reviewer).size
+                if (remainingQuota > 0) {
+                    val selected = reviewerSelectionStudies[reviewer].orEmpty()
+                    val picked = (availableStudies.filter { it in selected } +
+                        availableStudies.filterNot { it in selected })
+                        .take(remainingQuota)
+                    result[reviewer] = result.getValue(reviewer) + picked
+                }
+            }
+        }
+
+        return result
     }
 
     init {
