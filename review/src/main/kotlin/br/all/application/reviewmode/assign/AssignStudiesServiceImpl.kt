@@ -75,12 +75,32 @@ class AssignStudiesServiceImpl(
         }
 
 
-        val studiesByReviewer = reviewerStudies
-            .groupBy({ ResearcherId(it.researcherId) }, { it.studyId })
-            .mapValues { it.value.toSet() }
+        val assignments = when (request.stage) {
+            StudyReviewStage.SELECTION -> {
+                val studiesByReviewer = reviewerStudies
+                    .groupBy({ ResearcherId(it.researcherId) }, { it.studyId })
+                    .mapValues { it.value.toSet() }
+                stageMode.assign(availableStudies, studiesByReviewer)
+            }
+            StudyReviewStage.EXTRACTION -> {
+                val reviewerSelectionStudies = reviewerStudyRepository
+                    .findAllByIdSystematicStudyIdAndIdStage(request.systematicStudyId, StudyReviewStage.SELECTION)
+                    .groupBy({ ResearcherId(it.researcherId) }, { it.studyId })
+                    .mapValues { it.value.toSet() }
+                val reviewerQuantStudies = reviewerStudies
+                    .groupingBy { ResearcherId(it.researcherId) }
+                    .eachCount()
+
+                stageMode.assignExtraction(
+                    availableStudies,
+                    reviewerQuantStudies,
+                    reviewerSelectionStudies,
+                )
+            }
+        }
 
         val originals = studies.associateBy { it.studyReviewId }
-        val newReviewerStudies = stageMode.assign(availableStudies, studiesByReviewer)
+        val newReviewerStudies = assignments
             .flatMap { (reviewer, studyIds) ->
                 studyIds.map { studyId ->
                     ReviewerStudyDto(
