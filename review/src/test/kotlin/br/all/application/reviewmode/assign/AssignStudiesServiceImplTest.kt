@@ -29,7 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import java.util.UUID
 
 @ExtendWith(MockKExtension::class)
-class   AssignStudiesServiceImplTest {
+class AssignStudiesServiceImplTest {
     @MockK
     private lateinit var studyReviewRepository: StudyReviewRepository
     @MockK(relaxUnitFun = true)
@@ -184,6 +184,38 @@ class   AssignStudiesServiceImplTest {
 
             verify(exactly = 1) {
                 reviewerStudyRepository.saveAll(match { result -> result.map { it.studyId }.toSet() == setOf(3L) })
+            }
+        }
+
+        @Test
+        fun `should use selection assignments to prioritize extraction reviewers`() {
+            val extractionMode = Split(reviewers, reviewPerStudy = 1).toDto()
+            val included = listOf(
+                factory.generateDto(studyReviewId = 1L, selectionStatus = "INCLUDED"),
+            )
+            every { reviewModeRepository.findById(systematicStudyId) } returns
+                    reviewModeDto.copy(extraction = extractionMode)
+            every { studyReviewRepository.findAllIncludedInSelection(systematicStudyId) } returns included
+            every {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.EXTRACTION)
+            } returns emptyList()
+            every {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.SELECTION)
+            } returns listOf(
+                factory.generateReviewerStudyDto(
+                    studyId = 1L, researcherId = reviewers[2].value, stage = StudyReviewStage.SELECTION
+                )
+            )
+
+            sut.assign(presenter, withExtractionRequest)
+
+            verify(exactly = 1) {
+                reviewerStudyRepository.saveAll(match { result ->
+                    result.size == 1 &&
+                            result.single().studyId == 1L &&
+                            result.single().researcherId == reviewers[2].value &&
+                            result.single().stage == StudyReviewStage.EXTRACTION
+                })
             }
         }
 
