@@ -290,6 +290,24 @@ class ReplicationTest {
                 assertEquals(setOf(1L), result.getValue(secondaryA))
                 assertEquals(setOf(2L), result.getValue(secondaryB))
             }
+
+            @Test
+            fun `should not share when is not needed`(){
+                val replication = Replication(
+                    mainReviewer,
+                    mapOf(secondaryA to 50.0, secondaryB to 50.0),
+                    noStudySharedBySecondaries = false,
+                )
+
+                val reviewerSelectionStudies = mapOf(
+                    secondaryA to setOf(1L, 2L, 3L, 4L),
+                    secondaryB to setOf(3L, 4L, 5L, 6L),
+                )
+
+                val result = replication.assignExtraction(studies, mapOf(secondaryA to 5, secondaryB to 5, mainReviewer to 10), reviewerSelectionStudies)
+
+                assertTrue(result.getValue(secondaryA).intersect(result.getValue(secondaryB)).isEmpty())
+            }
         }
     }
 }
