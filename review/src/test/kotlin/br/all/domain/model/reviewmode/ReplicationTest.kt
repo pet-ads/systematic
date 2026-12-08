@@ -84,6 +84,15 @@ class ReplicationTest {
                     Replication(mainReviewer, secondaries, noStudySharedBySecondaries = false)
                 }
             }
+
+            @Test
+            fun `should not allow the main reviewer to also be a secondary reviewer`() {
+                val secondaries = mapOf(mainReviewer to 50.0)
+
+                assertThrows<IllegalArgumentException> {
+                    Replication(mainReviewer, secondaries)
+                }
+            }
         }
     }
 
