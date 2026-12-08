@@ -220,6 +220,40 @@ class AssignStudiesServiceImplTest {
         }
 
         @Test
+        fun `should account for existing extraction assignments when calculating reviewer quotas`() {
+            val extractionMode = Replication(
+                mainReviewer = reviewers[0],
+                secondaryReviewers = mapOf(reviewers[1] to 50.0),
+            ).toDto()
+            val included = listOf(
+                factory.generateDto(studyReviewId = 1L, selectionStatus = "INCLUDED"),
+                factory.generateDto(studyReviewId = 3L, selectionStatus = "INCLUDED"),
+            )
+            every { reviewModeRepository.findById(systematicStudyId) } returns
+                    reviewModeDto.copy(extraction = extractionMode)
+            every { studyReviewRepository.findAllIncludedInSelection(systematicStudyId) } returns included
+            every {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.EXTRACTION)
+            } returns listOf(
+                factory.generateReviewerStudyDto(
+                    studyId = 99L, researcherId = reviewers[1].value, stage = StudyReviewStage.EXTRACTION
+                )
+            )
+            every {
+                reviewerStudyRepository.findAllByIdSystematicStudyIdAndIdStage(systematicStudyId, StudyReviewStage.SELECTION)
+            } returns emptyList()
+
+            sut.assign(presenter, withExtractionRequest)
+
+            verify(exactly = 1) {
+                reviewerStudyRepository.saveAll(match { result ->
+                    result.map { it.studyId }.toSet() == setOf(1L, 3L) &&
+                            result.all { it.researcherId == reviewers[0].value }
+                })
+            }
+        }
+
+        @Test
         fun `should not look for included studies when the stage is selection`() {
             every { reviewModeRepository.findById(systematicStudyId) } returns reviewModeDto
             every { studyReviewRepository.findAllFromReview(systematicStudyId) } returns studies
