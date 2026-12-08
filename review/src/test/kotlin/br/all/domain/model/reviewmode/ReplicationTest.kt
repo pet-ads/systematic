@@ -57,7 +57,43 @@ class ReplicationTest {
                     Replication(mainReviewer, secondaries, noStudySharedBySecondaries = false)
                 }
             }
+        }
 
+        @Nested
+        @Tag("InvalidClasses")
+        @DisplayName("And providing invalid states")
+        inner class AndProvidingInvalidStates {
+            @Test
+            fun `should not allow secondary percentages above 100 when studies are not shared`() {
+                val secondaries = mapOf(
+                    ResearcherId(UUID.randomUUID()) to 50.1,
+                    ResearcherId(UUID.randomUUID()) to 50.0,
+                )
+
+                assertThrows<IllegalArgumentException> {
+                    Replication(mainReviewer, secondaries, noStudySharedBySecondaries = true)
+                }
+            }
+
+            @ParameterizedTest(name = "[{index}]: percentage = {0}")
+            @ValueSource(doubles = [-0.1, 100.1])
+            fun `should not allow a reviewer percentage outside 0 to 100`(percentage: Double) {
+                val secondaries = mapOf(ResearcherId(UUID.randomUUID()) to percentage)
+
+                assertThrows<IllegalArgumentException> {
+                    Replication(mainReviewer, secondaries, noStudySharedBySecondaries = false)
+                }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("When assigning")
+    inner class WhenAssigning {
+        @Nested
+        @Tag("ValidClasses")
+        @DisplayName("And being succeed")
+        inner class AndBeingSucceed {
             @Test
             fun `should assign every available study to the main reviewer`() {
                 val replication = Replication(mainReviewer)
@@ -105,28 +141,6 @@ class ReplicationTest {
         @DisplayName("And providing invalid states")
         inner class AndProvidingInvalidStates {
             @Test
-            fun `should not allow secondary percentages above 100 when studies are not shared`() {
-                val secondaries = mapOf(
-                    ResearcherId(UUID.randomUUID()) to 50.1,
-                    ResearcherId(UUID.randomUUID()) to 50.0,
-                )
-
-                assertThrows<IllegalArgumentException> {
-                    Replication(mainReviewer, secondaries, noStudySharedBySecondaries = true)
-                }
-            }
-
-            @ParameterizedTest(name = "[{index}]: percentage = {0}")
-            @ValueSource(doubles = [-0.1, 100.1])
-            fun `should not allow a reviewer percentage outside 0 to 100`(percentage: Double) {
-                val secondaries = mapOf(ResearcherId(UUID.randomUUID()) to percentage)
-
-                assertThrows<IllegalArgumentException> {
-                    Replication(mainReviewer, secondaries, noStudySharedBySecondaries = false)
-                }
-            }
-
-            @Test
             fun `should require at least one available study to assign`() {
                 val replication = Replication(mainReviewer)
 
@@ -135,6 +149,9 @@ class ReplicationTest {
                 }
             }
         }
-
     }
+
+    @Nested
+    @DisplayName("When assigning on extraction")
+    inner class WhenAssigningOnExtraction
 }
