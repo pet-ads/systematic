@@ -138,6 +138,7 @@ class UpdateStudyReviewSelectionService(
         presenter: UpdateStudyReviewStatusPresenter,
         request: RequestModel,
     ) {
+        if(presenter.isDone()) return
         var redistributionErrorMessage: String? = null
         val isLastStudyInSelection = request.status.uppercase() != SelectionStatus.UNCLASSIFIED.name &&
             !studyReviewRepository
