@@ -1,6 +1,7 @@
 package br.all.application.study.update
 
 import br.all.application.review.repository.SystematicStudyRepository
+import br.all.application.reviewmode.repository.ReviewerStudyDto
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.study.majority.MajorityDecisionApplier
 import br.all.domain.shared.exception.EntityNotFoundException
@@ -16,6 +17,7 @@ import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import org.junit.jupiter.api.*
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.extension.ExtendWith
 import java.util.UUID
 import kotlin.test.assertFailsWith
@@ -143,6 +145,31 @@ class UpdateStudyReviewExtractionServiceTest {
             verify(exactly = 0) {
                 majorityApplier.apply(any(), any(), any())
             }
+        }
+
+        @Test
+        fun `reviewer should include in extraction a copy that was excluded in selection`() {
+            val request = factory.updateStatusRequestModel("INCLUDED", emptySet())
+                .copy(reviewerId = factory.researcherId)
+            val studyId = request.studyReviewId.first()
+            val base = factory.generateReviewerStudyDto(studyId, factory.researcherId, StudyReviewStage.EXTRACTION)
+            val copy = base.copy(
+                studyReview = base.studyReview.copy(selectionStatus = "EXCLUDED", extractionStatus = "UNCLASSIFIED")
+            )
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every {
+                reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.EXTRACTION)
+            } returns copy
+            every { reviewerStudyRepository.saveOrUpdate(any()) } just Runs
+
+            reviewerSut().changeStatus(presenter, request)
+
+            val saved = slot<ReviewerStudyDto>()
+            verify(exactly = 1) { reviewerStudyRepository.saveOrUpdate(capture(saved)) }
+            assertEquals("EXCLUDED", saved.captured.studyReview.selectionStatus)
+            assertEquals("INCLUDED", saved.captured.studyReview.extractionStatus)
+            verify(exactly = 0) { presenter.prepareFailView(any()) }
         }
     }
 

@@ -137,6 +137,18 @@ class StudyReview(
 
     fun declassifyInExtraction() = apply { extractionStatus = ExtractionStatus.UNCLASSIFIED }
 
+    fun changeSelectionStatusOnly(status: SelectionStatus) {
+        selectionStatus = status
+    }
+
+    fun changeExtractionStatusOnly(status: ExtractionStatus) {
+        extractionStatus = status
+    }
+
+    fun removeSelectionCriterionOnly(criterion: Criterion): Boolean = _selectionCriteria.remove(criterion)
+
+    fun mergeSearchSourcesFrom(duplicates: List<StudyReview>) = mergeDuplicateInformation(duplicates)
+
     private fun mergeSearchSources(duplicates: List<StudyReview>): MutableSet<String> {
         val unionSources = _searchSources.toMutableSet()
         duplicates.forEach { unionSources.addAll(it.searchSources) }

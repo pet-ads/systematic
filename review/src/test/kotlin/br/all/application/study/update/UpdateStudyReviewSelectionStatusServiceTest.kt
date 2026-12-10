@@ -1,6 +1,7 @@
 package br.all.application.study.update
 
 import br.all.application.review.repository.SystematicStudyRepository
+import br.all.application.reviewmode.repository.ReviewerStudyDto
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.ReviewModeRepository
 import br.all.application.reviewmode.repository.ReviewModeDto
@@ -22,6 +23,7 @@ import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import org.junit.jupiter.api.*
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.extension.ExtendWith
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -212,6 +214,40 @@ class UpdateStudyReviewSelectionStatusServiceTest {
         }
 
         @Test
+        fun `should redistribute studies after the last reviewer selection classification`() {
+            val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
+                .copy(reviewerId = factory.researcherId)
+            val studyId = request.studyReviewId.first()
+            val copy = factory.generateReviewerStudyDto(studyId, factory.researcherId)
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every {
+                reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
+            } returns copy
+            every { reviewerStudyRepository.saveOrUpdate(any()) } just Runs
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns false
+            every { reviewModeRepository.findById(request.systematicStudyId) } returns ReviewModeDto(
+                systematicStudyId = request.systematicStudyId,
+                extraction = SplitDto(reviewers = listOf(factory.researcherId), reviewPerStudy = 1),
+            )
+
+            reviewerSut().changeStatus(presenter, request)
+
+            verify(exactly = 1) {
+                assignStudiesService.assign(
+                    any(),
+                    AssignStudiesService.RequestModel(
+                        request.userId,
+                        request.systematicStudyId,
+                        StudyReviewStage.EXTRACTION
+                    )
+                )
+            }
+        }
+
+        @Test
         fun `should keep updating the original study and not apply the majority when no reviewer is informed`() {
             val dto = factory.generateDto()
             val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
@@ -226,6 +262,58 @@ class UpdateStudyReviewSelectionStatusServiceTest {
 
             verify(exactly = 1) { studyReviewRepository.saveOrUpdate(any()) }
             verify(exactly = 0) { majorityApplier.apply(any(), any(), any()) }
+        }
+
+        @Test
+        fun `reviewer excluding in selection should not change the extraction status of the copy`() {
+            val request = factory.updateStatusRequestModel("EXCLUDED", setOf("criteria1"))
+                .copy(reviewerId = factory.researcherId)
+            val studyId = request.studyReviewId.first()
+            val base = factory.generateReviewerStudyDto(studyId, factory.researcherId)
+            val copy = base.copy(
+                studyReview = base.studyReview.copy(selectionStatus = "UNCLASSIFIED", extractionStatus = "INCLUDED")
+            )
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every {
+                reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
+            } returns copy
+            every { reviewerStudyRepository.saveOrUpdate(any()) } just Runs
+            every {
+                studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
+            } returns true
+
+            reviewerSut().changeStatus(presenter, request)
+
+            val saved = slot<ReviewerStudyDto>()
+            verify(exactly = 1) { reviewerStudyRepository.saveOrUpdate(capture(saved)) }
+            assertEquals("EXCLUDED", saved.captured.studyReview.selectionStatus)
+            assertEquals("INCLUDED", saved.captured.studyReview.extractionStatus)
+        }
+
+        @Test
+        fun `reviewer should declassify in selection even when the extraction was already classified`() {
+            val request = factory.updateStatusRequestModel("UNCLASSIFIED", emptySet())
+                .copy(reviewerId = factory.researcherId)
+            val studyId = request.studyReviewId.first()
+            val base = factory.generateReviewerStudyDto(studyId, factory.researcherId)
+            val copy = base.copy(
+                studyReview = base.studyReview.copy(selectionStatus = "INCLUDED", extractionStatus = "INCLUDED")
+            )
+
+            preconditionCheckerMocking.makeEverythingWork()
+            every {
+                reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
+            } returns copy
+            every { reviewerStudyRepository.saveOrUpdate(any()) } just Runs
+
+            reviewerSut().changeStatus(presenter, request)
+
+            val saved = slot<ReviewerStudyDto>()
+            verify(exactly = 1) { reviewerStudyRepository.saveOrUpdate(capture(saved)) }
+            assertEquals("UNCLASSIFIED", saved.captured.studyReview.selectionStatus)
+            assertEquals("INCLUDED", saved.captured.studyReview.extractionStatus)
+            verify(exactly = 0) { presenter.prepareFailView(any()) }
         }
     }
 

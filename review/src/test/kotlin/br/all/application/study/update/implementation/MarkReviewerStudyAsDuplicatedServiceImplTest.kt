@@ -62,7 +62,6 @@ class MarkReviewerStudyAsDuplicatedServiceImplTest {
         )
         sut = MarkReviewerStudyAsDuplicatedServiceImpl(
             systematicStudyRepository,
-            studyReviewRepository,
             reviewerStudyRepository,
             credentialService,
         )
@@ -115,7 +114,7 @@ class MarkReviewerStudyAsDuplicatedServiceImplTest {
             assertEquals(2, saved.size)
             val duplicate = saved.single { it.studyId == duplicateId }
             assertEquals("DUPLICATED", duplicate.studyReview.selectionStatus)
-            assertEquals("DUPLICATED", duplicate.studyReview.extractionStatus)
+            assertEquals("UNCLASSIFIED", duplicate.studyReview.extractionStatus)
             val reference = saved.single { it.studyId == referenceId }
             assertNotEquals("DUPLICATED", reference.studyReview.selectionStatus)
             verify(exactly = 1) { presenter.prepareSuccessView(any()) }
@@ -155,7 +154,7 @@ class MarkReviewerStudyAsDuplicatedServiceImplTest {
 
             sut.markAsDuplicated(presenter, request())
 
-            verify(exactly = 0) { studyReviewRepository.saveOrUpdate(any()) }
+            verify(exactly = 0) { systematicStudyRepository.saveOrUpdate(any()) }
         }
 
         @Test

@@ -6,7 +6,6 @@ import br.all.domain.model.review.SystematicStudyId
 import br.all.domain.model.reviewmode.ReviewerStudy
 import br.all.domain.model.study.StudyReview
 import br.all.domain.shared.user.ResearcherId
-import br.all.infrastructure.study.StudyReviewId
 
 fun ReviewerStudy.toDto() = ReviewerStudyDto(
     studyId = studyId,
