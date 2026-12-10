@@ -2,9 +2,9 @@ package br.all.application.study.update.implementation
 
 import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.review.repository.fromDto
+import br.all.application.reviewmode.assign.AssignStudiesPresenter
 import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.ReviewModeRepository
-import br.all.application.reviewmode.assign.AssignStudiesPresenter
 import br.all.application.reviewmode.assign.AssignStudiesService
 import br.all.application.reviewmode.repository.toDomain
 import br.all.application.reviewmode.repository.toDto
