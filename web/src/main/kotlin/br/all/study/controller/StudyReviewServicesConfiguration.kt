@@ -203,10 +203,12 @@ class StudyReviewServicesConfiguration {
     fun findAllStudyReviewsByAdvancedSearchService(
         systematicStudyRepository: SystematicStudyRepository,
         studyReviewRepository: StudyReviewRepository,
+        reviewerStudyRepository: ReviewerStudySearchRepository,
         credentialsService: CredentialsService
     ) = FindAllStudyReviewsByAdvancedSearchServiceImpl(
         systematicStudyRepository,
         studyReviewRepository,
+        reviewerStudyRepository,
         credentialsService
     )
 

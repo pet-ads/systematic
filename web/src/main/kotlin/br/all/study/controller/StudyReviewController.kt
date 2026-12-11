@@ -737,6 +737,8 @@ class StudyReviewController(
     )
     fun searchStudyReviews(
         @PathVariable systematicStudy: UUID,
+        @Parameter(name = "scope", description = "AUTO (default): reviewer's own studies, solo and collaborative workflows. AGREEMENT: always all studies of the systematic study.", example = "AGREEMENT")
+        @RequestParam(required = false, defaultValue = "AUTO") scope: StudyReviewScope,
         @RequestParam(required = false) id: Long?,
         @RequestParam(required = false) studyReviewId: String?,
         @RequestParam(required = false) title: String?,
@@ -769,7 +771,8 @@ class StudyReviewController(
             readingPriority = readingPriority,
             page = page,
             pageSize = size,
-            sort = sort
+            sort = sort,
+            scope = scope
         )
 
         findAllStudyReviewsByAdvancedSearchService.findAllByAdvancedSearch(presenter, request)
