@@ -748,7 +748,6 @@ class StudyReviewController(
         @RequestParam(required = false) year: Int?,
         @RequestParam(required = false) selectionStatus: String?,
         @RequestParam(required = false) extractionStatus: String?,
-        @RequestParam(required = false) stage: String?,
         @RequestParam(required = false) score: Double?,
         @RequestParam(required = false) readingPriority: Int?,
         @RequestParam(required = false, defaultValue = "0") page: Int,

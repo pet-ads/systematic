@@ -27,7 +27,6 @@ interface FindAllStudyReviewsByAdvancedSearchService {
         val pageSize: Int = 20,
         val sort: String = "id,asc",
         val scope: StudyReviewScope,
-        val stage: String? = null,
     )
 
     @Schema(name = "FindAllStudyReviewsByAdvancedSearchResponseModel")
