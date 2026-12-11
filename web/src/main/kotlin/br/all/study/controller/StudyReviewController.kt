@@ -28,7 +28,6 @@ import br.all.study.requests.PatchBatchAnswerQuestionStudyReviewRequest
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.Parameters
 import io.swagger.v3.oas.annotations.media.ExampleObject
-import org.springframework.data.mongodb.core.aggregation.Aggregation.stage
 
 @RestController
 @RequestMapping("/api/v1/systematic-study/{systematicStudy}")
@@ -443,7 +442,7 @@ class StudyReviewController(
     ): ResponseEntity<*> {
         val presenter = RestfulUpdateStudyReviewStatusPresenter(linksFactory)
         val userId = authenticationInfoService.getAuthenticatedUserId()
-        val request = patchRequest.toRequestModel(userId, systematicStudy, userId)
+        val request = patchRequest.toRequestModel(userId, systematicStudy)
         updateSelectionService.changeStatus(presenter, request)
         return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
     }
@@ -774,7 +773,6 @@ class StudyReviewController(
             pageSize = size,
             sort = sort,
             scope = scope,
-            stage = stage,
         )
 
         findAllStudyReviewsByAdvancedSearchService.findAllByAdvancedSearch(presenter, request)

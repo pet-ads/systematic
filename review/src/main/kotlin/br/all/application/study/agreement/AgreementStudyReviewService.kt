@@ -1,6 +1,7 @@
 package br.all.application.study.agreement
 
 import br.all.application.shared.service.AuthorizationService
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.application.study.update.implementation.UpdateStudyReviewExtractionService
 import br.all.application.study.update.implementation.UpdateStudyReviewPriorityService
 import br.all.application.study.update.implementation.UpdateStudyReviewSelectionService
@@ -27,7 +28,7 @@ class AgreementStudyReviewService(
         request: UpdateStudyReviewStatusService.RequestModel
     ) {
         if (!canResolve(presenter, request.userId, request.systematicStudyId)) return
-        selectionService.changeStatus(presenter, request.copy(reviewerId = null))
+        selectionService.changeStatus(presenter, request.copy(reviewerId = null, scope = StudyReviewScope.AGREEMENT))
     }
 
     fun changeExtractionStatus(
