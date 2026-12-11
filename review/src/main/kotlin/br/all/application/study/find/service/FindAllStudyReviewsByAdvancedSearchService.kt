@@ -2,6 +2,7 @@ package br.all.application.study.find.service
 
 import br.all.application.study.find.presenter.FindAllStudyReviewsByAdvancedSearchPresenter
 import br.all.application.study.repository.StudyReviewDto
+import br.all.domain.model.study.StudyReviewStage
 import io.swagger.v3.oas.annotations.media.Schema
 import java.util.*
 
@@ -25,7 +26,8 @@ interface FindAllStudyReviewsByAdvancedSearchService {
         val page: Int = 0,
         val pageSize: Int = 20,
         val sort: String = "id,asc",
-        val scope: StudyReviewScope
+        val scope: StudyReviewScope,
+        val stage: String? = null,
     )
 
     @Schema(name = "FindAllStudyReviewsByAdvancedSearchResponseModel")

@@ -53,6 +53,7 @@ class FindAllStudyReviewsByAdvancedSearchServiceImpl(
             "year" to request.year,
             "selectionStatus" to request.selectionStatus,
             "extractionStatus" to request.extractionStatus,
+            "stage" to request.stage,
             "score" to request.score,
             "readingPriority" to request.readingPriority
         )

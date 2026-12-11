@@ -108,6 +108,9 @@ open class  StudyReviewRepositoryImpl(private val repository: MongoStudyReviewRe
         filters["extractionStatus"]?.let {
             criteria += Criteria.where("extractionStatus").`is`(it)
         }
+        filters["stage"]?.let {
+            criteria += Criteria.where("stage").`is`(it)
+        }
         filters["score"]?.let {
             criteria += Criteria.where("score").`is`(it)
         }

@@ -28,6 +28,7 @@ import br.all.study.requests.PatchBatchAnswerQuestionStudyReviewRequest
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.Parameters
 import io.swagger.v3.oas.annotations.media.ExampleObject
+import org.springframework.data.mongodb.core.aggregation.Aggregation.stage
 
 @RestController
 @RequestMapping("/api/v1/systematic-study/{systematicStudy}")
@@ -747,6 +748,7 @@ class StudyReviewController(
         @RequestParam(required = false) year: Int?,
         @RequestParam(required = false) selectionStatus: String?,
         @RequestParam(required = false) extractionStatus: String?,
+        @RequestParam(required = false) stage: String?,
         @RequestParam(required = false) score: Double?,
         @RequestParam(required = false) readingPriority: Int?,
         @RequestParam(required = false, defaultValue = "0") page: Int,
@@ -772,7 +774,8 @@ class StudyReviewController(
             page = page,
             pageSize = size,
             sort = sort,
-            scope = scope
+            scope = scope,
+            stage = stage,
         )
 
         findAllStudyReviewsByAdvancedSearchService.findAllByAdvancedSearch(presenter, request)
