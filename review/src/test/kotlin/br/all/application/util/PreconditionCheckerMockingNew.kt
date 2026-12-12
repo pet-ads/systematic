@@ -16,6 +16,7 @@ import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.verifyOrder
 import java.util.*
+import kotlin.test.assertTrue
 
 class PreconditionCheckerMockingNew(
     private val presenter: GenericPresenter<*>,
@@ -29,13 +30,14 @@ class PreconditionCheckerMockingNew(
     private val systematicStudy = generateSystematicStudy()
     private val collaborator = generateCollaboratorDto()
 
-    fun makeEverythingWork() {
+    fun makeEverythingWork(collaborators: Set<UUID> = emptySet()) {
         val user = generateUserDto()
         val userEnabled = generateUserEnabledCredentialsDto()
+        val systematicStudyDto = generateSystematicStudy(collaborators = collaborators)
         mockkStatic(GenericPresenter<*>::prepareIfFailsPreconditions)
         every { credentialsService.loadCredentials(userId) } returns user
         every { credentialsService.loadEnabledCredentialsById(userId) } returns userEnabled
-        every { systematicStudyRepository.findById(systematicStudyId) } returns systematicStudy
+        every { systematicStudyRepository.findById(systematicStudyId) } returns systematicStudyDto
         every { presenter.prepareIfFailsPreconditions(any(), any()) } returns Unit
         every { presenter.isDone() } returns false
     }
@@ -159,7 +161,7 @@ class PreconditionCheckerMockingNew(
         title,
         description,
         ownerId,
-        mutableSetOf(ownerId).also { it.addAll(collaborators) },
+        collaborators.toMutableSet().apply { add(ownerId) },
         objectives
     )
 

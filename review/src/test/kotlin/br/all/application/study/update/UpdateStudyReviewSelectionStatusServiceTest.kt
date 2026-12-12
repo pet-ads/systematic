@@ -28,6 +28,8 @@ import org.junit.jupiter.api.extension.ExtendWith
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 @Tag("UnitTest")
 @Tag("ServiceTest")
@@ -82,7 +84,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
             val dto = factory.generateDto()
             val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWork(collaborators = setOf(factory.researcherId))
             every { studyReviewRepository.findById(request.systematicStudyId, request.studyReviewId.first()) } returns dto
             every {
                 studyReviewRepository.existsBySystematicStudyIdAndSelectionStatusUnclassified(request.systematicStudyId)
@@ -194,7 +196,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
             val studyId = request.studyReviewId.first()
             val copy = factory.generateReviewerStudyDto(studyId, factory.researcherId)
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWork(collaborators = setOf(factory.researcherId, UUID.randomUUID()))
             every {
                 reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
             } returns copy
@@ -220,7 +222,8 @@ class UpdateStudyReviewSelectionStatusServiceTest {
             val studyId = request.studyReviewId.first()
             val copy = factory.generateReviewerStudyDto(studyId, factory.researcherId)
 
-            preconditionCheckerMocking.makeEverythingWork()
+
+            preconditionCheckerMocking.makeEverythingWork(collaborators = setOf(factory.researcherId, UUID.randomUUID()))
             every {
                 reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
             } returns copy
@@ -274,7 +277,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
                 studyReview = base.studyReview.copy(selectionStatus = "UNCLASSIFIED", extractionStatus = "INCLUDED")
             )
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWork(collaborators = setOf(factory.researcherId, UUID.randomUUID()))
             every {
                 reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
             } returns copy
@@ -301,7 +304,7 @@ class UpdateStudyReviewSelectionStatusServiceTest {
                 studyReview = base.studyReview.copy(selectionStatus = "INCLUDED", extractionStatus = "INCLUDED")
             )
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWork(collaborators = setOf(factory.researcherId, UUID.randomUUID()))
             every {
                 reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
             } returns copy

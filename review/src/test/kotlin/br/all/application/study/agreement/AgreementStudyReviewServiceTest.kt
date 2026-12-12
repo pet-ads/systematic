@@ -1,6 +1,7 @@
 package br.all.application.study.agreement
 
 import br.all.application.shared.service.AuthorizationService
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.application.study.update.implementation.UpdateStudyReviewExtractionService
 import br.all.application.study.update.implementation.UpdateStudyReviewPriorityService
 import br.all.application.study.update.implementation.UpdateStudyReviewSelectionService
@@ -84,11 +85,12 @@ class AgreementStudyReviewServiceTest {
     @Test
     fun `should resolve the selection status on the original study when the user is allowed`() {
         allow()
-        every { selectionService.changeStatus(statusPresenter, statusRequest.copy(reviewerId = null)) } just Runs
+        val agreementRequest = statusRequest.copy(reviewerId = null, scope = StudyReviewScope.AGREEMENT)
+        every { selectionService.changeStatus(statusPresenter, agreementRequest) } just Runs
 
         sut.changeSelectionStatus(statusPresenter, statusRequest)
 
-        verify(exactly = 1) { selectionService.changeStatus(statusPresenter, statusRequest.copy(reviewerId = null)) }
+        verify(exactly = 1) { selectionService.changeStatus(statusPresenter, agreementRequest) }
     }
 
     @Test
