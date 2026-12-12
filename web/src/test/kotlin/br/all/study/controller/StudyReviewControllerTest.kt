@@ -90,6 +90,13 @@ class StudyReviewControllerTest @Autowired constructor(
         ReviewerStudyDocumentId(systematicStudyId, user.id, studyId, stage)
     ).toNullable()
 
+    private fun addRandomCollaboratorToSystematicStudy() {
+        val systematicStudy = systematicStudyRepository.findById(systematicStudyId).orElseThrow()
+        systematicStudyRepository.save(
+            systematicStudy.copy(collaborators = systematicStudy.collaborators + UUID.randomUUID())
+        )
+    }
+
     fun postUrl() = "/api/v1/systematic-study/$systematicStudyId/study-review"
 
     fun findUrl(studyId: String = "") =
@@ -655,6 +662,8 @@ class StudyReviewControllerTest @Autowired constructor(
             repository.insert(factory.reviewDocument(systematicStudyId, studyId))
             insertReviewerStudy(studyId, StudyReviewStage.SELECTION)
 
+            addRandomCollaboratorToSystematicStudy()
+
             mockMvc.perform(
                 patch(updateStatusStatus("selection-status"))
                     .with(SecurityMockMvcRequestPostProcessors.user(user))
@@ -1134,6 +1143,8 @@ class StudyReviewControllerTest @Autowired constructor(
             repository.insert(original)
             insertReviewerStudy(studyId, StudyReviewStage.SELECTION)
 
+            addRandomCollaboratorToSystematicStudy()
+
             mockMvc.perform(
                 patch(updateStatusStatus("selection-status"))
                     .with(SecurityMockMvcRequestPostProcessors.user(user))
@@ -1221,6 +1232,8 @@ class StudyReviewControllerTest @Autowired constructor(
 
             repository.insert(factory.reviewDocument(systematicStudyId, studyId))
 
+            addRandomCollaboratorToSystematicStudy()
+
             mockMvc.perform(
                 patch(updateStatusStatus("selection-status"))
                     .with(SecurityMockMvcRequestPostProcessors.user(user))
@@ -1260,6 +1273,8 @@ class StudyReviewControllerTest @Autowired constructor(
             reviewerStudyRepository.insert(
                 doc.copy(studyReview = doc.studyReview.copy(selectionStatus = "UNCLASSIFIED", extractionStatus = "INCLUDED"))
             )
+
+            addRandomCollaboratorToSystematicStudy()
 
             mockMvc.perform(
                 patch("/api/v1/systematic-study/$systematicStudyId/study-review/selection-status")
