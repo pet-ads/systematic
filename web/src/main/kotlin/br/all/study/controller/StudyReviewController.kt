@@ -752,6 +752,7 @@ class StudyReviewController(
         @RequestParam(required = false, defaultValue = "0") page: Int,
         @RequestParam(required = false, defaultValue = "20") size: Int,
         @RequestParam(required = false, defaultValue = "id,asc") sort: String,
+        @RequestParam(required = false) stage: String?,
     ): ResponseEntity<*> {
         val presenter = RestfulFindAllStudyReviewsByAdvancedSearchPresenter(linksFactory)
         val userId = authenticationInfoService.getAuthenticatedUserId()
@@ -773,6 +774,7 @@ class StudyReviewController(
             pageSize = size,
             sort = sort,
             scope = scope,
+            stage = stage
         )
 
         findAllStudyReviewsByAdvancedSearchService.findAllByAdvancedSearch(presenter, request)
