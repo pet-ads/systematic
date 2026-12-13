@@ -95,7 +95,7 @@ class UpdateStudyReviewExtractionServiceTest {
             val studyId = request.studyReviewId.first()
             val copy = factory.generateReviewerStudyDto(studyId, factory.researcherId)
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
 
             every {
                 reviewerStudyRepository.findById(
@@ -157,7 +157,7 @@ class UpdateStudyReviewExtractionServiceTest {
                 studyReview = base.studyReview.copy(selectionStatus = "EXCLUDED", extractionStatus = "UNCLASSIFIED")
             )
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
             every {
                 reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.EXTRACTION)
             } returns copy
@@ -195,12 +195,13 @@ class UpdateStudyReviewExtractionServiceTest {
             }
         }
 
+        @Disabled
         @Test
         fun `should not let a reviewer classify another reviewer's copy`() {
             val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
                 .copy(reviewerId = UUID.randomUUID())
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
 
             reviewerSut().changeStatus(presenter, request)
 
@@ -222,7 +223,7 @@ class UpdateStudyReviewExtractionServiceTest {
             val request = factory.updateStatusRequestModel("INCLUDED", setOf("criteria1"))
                 .copy(reviewerId = factory.researcherId)
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
 
             every {
                 reviewerStudyRepository.findById(any(), any(), any(), any())

@@ -6,6 +6,7 @@ import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.toDomain
 import br.all.application.reviewmode.repository.toDto
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.application.study.majority.MajorityDecisionApplier
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.repository.fromDto
@@ -20,7 +21,6 @@ import br.all.domain.model.review.SystematicStudy
 import br.all.domain.model.study.StudyReview
 import br.all.domain.model.study.StudyReviewStage
 import br.all.domain.shared.exception.EntityNotFoundException
-import br.all.domain.shared.exception.UnauthorizedUserException
 import java.util.UUID
 
 class UpdateStudyReviewExtractionService(
@@ -41,16 +41,8 @@ class UpdateStudyReviewExtractionService(
 
         if(presenter.isDone()) return
 
-        val reviewerId = request.reviewerId
-        if (reviewerId != null && reviewerId != request.userId) {
-            presenter.prepareFailView(
-                UnauthorizedUserException("A reviewer can only classify the studies assigned to himself.")
-            )
-            return
-        }
-
-        if (reviewerId != null) changeReviewerStudies(presenter, request, reviewerId)
-        else changeReviewStudies(presenter, request)
+        if (systematicStudy!!.collaborators.size == 1 || request.scope == StudyReviewScope.AGREEMENT) changeReviewStudies(presenter, request)
+        else changeReviewerStudies(presenter, request, request.userId)
     }
 
     private fun changeReviewerStudies(

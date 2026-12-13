@@ -712,6 +712,8 @@ class StudyReviewControllerTest @Autowired constructor(
             repository.insert(factory.reviewDocument(systematicStudyId, studyId))
             insertReviewerStudy(studyId, StudyReviewStage.EXTRACTION)
 
+            addRandomCollaboratorToSystematicStudy()
+
             mockMvc.perform(
                 patch(updateStatusStatus("extraction-status"))
                     .with(SecurityMockMvcRequestPostProcessors.user(user))
@@ -1252,6 +1254,8 @@ class StudyReviewControllerTest @Autowired constructor(
             reviewerStudyRepository.insert(
                 doc.copy(studyReview = doc.studyReview.copy(selectionStatus = "EXCLUDED", extractionStatus = "UNCLASSIFIED"))
             )
+
+            addRandomCollaboratorToSystematicStudy()
 
             mockMvc.perform(
                 patch("/api/v1/systematic-study/$systematicStudyId/study-review/extraction-status")

@@ -476,7 +476,7 @@ class StudyReviewController(
     ): ResponseEntity<*> {
         val presenter = RestfulUpdateStudyReviewStatusPresenter(linksFactory)
         val userID = authenticationInfoService.getAuthenticatedUserId()
-        val request = patchRequest.toRequestModel(userID, systematicStudy, userID)
+        val request = patchRequest.toRequestModel(userID, systematicStudy)
         updateExtractionService.changeStatus(presenter, request)
         return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
     }
