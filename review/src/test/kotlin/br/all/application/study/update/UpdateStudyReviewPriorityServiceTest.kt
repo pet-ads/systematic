@@ -85,7 +85,7 @@ class UpdateStudyReviewPriorityServiceTest {
             val studyId = request.studyReviewId.first()
             val copy = factory.generateReviewerStudyDto(studyId, factory.researcherId)
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
             every {
                 reviewerStudyRepository.findById(request.systematicStudyId, factory.researcherId, studyId, StudyReviewStage.SELECTION)
             } returns copy
@@ -154,7 +154,7 @@ class UpdateStudyReviewPriorityServiceTest {
             val request = factory.updateStatusRequestModel("HIGH", emptySet())
                 .copy(reviewerId = factory.researcherId)
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
 
             reviewerSut().changeStatus(presenter, request)
 
@@ -166,7 +166,7 @@ class UpdateStudyReviewPriorityServiceTest {
             val request = factory.updateStatusRequestModel("HIGH", emptySet())
                 .copy(reviewerId = UUID.randomUUID(), stage = StudyReviewStage.SELECTION)
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
 
             reviewerSut().changeStatus(presenter, request)
 
@@ -179,7 +179,7 @@ class UpdateStudyReviewPriorityServiceTest {
             val request = factory.updateStatusRequestModel("HIGH", emptySet())
                 .copy(reviewerId = factory.researcherId, stage = StudyReviewStage.SELECTION)
 
-            preconditionCheckerMocking.makeEverythingWork()
+            preconditionCheckerMocking.makeEverythingWorkMultiReviewers()
             every { reviewerStudyRepository.findById(any(), any(), any(), any()) } returns null
 
             reviewerSut().changeStatus(presenter, request)

@@ -760,6 +760,8 @@ class StudyReviewControllerTest @Autowired constructor(
             repository.insert(factory.reviewDocument(systematicStudyId, studyId))
             insertReviewerStudy(studyId, StudyReviewStage.SELECTION)
 
+            addRandomCollaboratorToSystematicStudy()
+
             mockMvc.perform(
                 patch(updateStatusStatus("reading-priority"))
                     .with(SecurityMockMvcRequestPostProcessors.user(user))

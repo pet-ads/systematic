@@ -16,7 +16,6 @@ import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.verifyOrder
 import java.util.*
-import kotlin.test.assertTrue
 
 class PreconditionCheckerMockingNew(
     private val presenter: GenericPresenter<*>,
@@ -34,6 +33,18 @@ class PreconditionCheckerMockingNew(
         val user = generateUserDto()
         val userEnabled = generateUserEnabledCredentialsDto()
         val systematicStudyDto = generateSystematicStudy(collaborators = collaborators)
+        mockkStatic(GenericPresenter<*>::prepareIfFailsPreconditions)
+        every { credentialsService.loadCredentials(userId) } returns user
+        every { credentialsService.loadEnabledCredentialsById(userId) } returns userEnabled
+        every { systematicStudyRepository.findById(systematicStudyId) } returns systematicStudyDto
+        every { presenter.prepareIfFailsPreconditions(any(), any()) } returns Unit
+        every { presenter.isDone() } returns false
+    }
+
+    fun makeEverythingWorkMultiReviewers(collaborators: Set<UUID> = emptySet()) {
+        val user = generateUserDto()
+        val userEnabled = generateUserEnabledCredentialsDto()
+        val systematicStudyDto = generateSystematicStudy(collaborators = collaborators.plus(UUID.randomUUID()))
         mockkStatic(GenericPresenter<*>::prepareIfFailsPreconditions)
         every { credentialsService.loadCredentials(userId) } returns user
         every { credentialsService.loadEnabledCredentialsById(userId) } returns userEnabled
