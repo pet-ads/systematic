@@ -8,6 +8,7 @@ import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.domain.shared.exception.EntityNotFoundException
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
 import br.all.application.study.access.StudyReviewAccess
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.repository.fromDto
 import br.all.application.study.repository.toDto
@@ -59,13 +60,15 @@ class BatchAnswerQuestionServiceImpl(
         presenter.prepareIfFailsPreconditions(user, systematicStudy)
         if (presenter.isDone()) return
 
+        val reviewerId = if (systematicStudy!!.collaborators.size == 1 || request.scope == StudyReviewScope.AGREEMENT) null else request.reviewerId
+
         val stage = StudyReviewStage.EXTRACTION
-        studyReviewAccess.validate(request.userId, request.reviewerId, stage)?.let {
+        studyReviewAccess.validate(request.userId, reviewerId, stage)?.let {
             presenter.prepareFailView(it)
             return
         }
 
-        val target = studyReviewAccess.open(request.systematicStudyId, request.studyReviewId, request.reviewerId, stage)
+        val target = studyReviewAccess.open(request.systematicStudyId, request.studyReviewId, reviewerId, stage)
         if (target == null) {
             val message = "Review with id ${request.studyReviewId} in systematic study ${request.systematicStudyId} does not exist!"
             presenter.prepareFailView(EntityNotFoundException(message))

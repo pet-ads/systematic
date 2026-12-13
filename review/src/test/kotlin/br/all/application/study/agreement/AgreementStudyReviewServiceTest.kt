@@ -144,13 +144,13 @@ class AgreementStudyReviewServiceTest {
     fun `should answer questions on the original study when the user is allowed`() {
         allow()
         every {
-            batchAnswerQuestionService.batchAnswerQuestion(batchPresenter, batchRequest.copy(reviewerId = null))
+            batchAnswerQuestionService.batchAnswerQuestion(batchPresenter, batchRequest.copy(scope = StudyReviewScope.AGREEMENT))
         } just Runs
 
         sut.batchAnswerQuestion(batchPresenter, batchRequest)
 
         verify(exactly = 1) {
-            batchAnswerQuestionService.batchAnswerQuestion(batchPresenter, batchRequest.copy(reviewerId = null))
+            batchAnswerQuestionService.batchAnswerQuestion(batchPresenter, batchRequest.copy(scope = StudyReviewScope.AGREEMENT))
         }
     }
 

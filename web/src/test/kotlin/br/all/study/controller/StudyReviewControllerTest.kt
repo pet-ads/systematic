@@ -855,6 +855,8 @@ class StudyReviewControllerTest @Autowired constructor(
             }
             reviewerStudyRepository.insert(reviewerCopy)
 
+            addRandomCollaboratorToSystematicStudy()
+
             val validRobQId = UUID.randomUUID()
             val validExtractionQId = UUID.randomUUID()
             val invalidRobQId = UUID.randomUUID()

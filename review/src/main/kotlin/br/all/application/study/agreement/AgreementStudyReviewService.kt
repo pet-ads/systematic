@@ -52,7 +52,7 @@ class AgreementStudyReviewService(
         request: BatchAnswerQuestionService.RequestModel
     ) {
         if (!canResolve(presenter, request.userId, request.systematicStudyId)) return
-        batchAnswerQuestionService.batchAnswerQuestion(presenter, request.copy(reviewerId = null))
+        batchAnswerQuestionService.batchAnswerQuestion(presenter, request.copy(scope = StudyReviewScope.AGREEMENT))
     }
 
     fun removeCriteria(

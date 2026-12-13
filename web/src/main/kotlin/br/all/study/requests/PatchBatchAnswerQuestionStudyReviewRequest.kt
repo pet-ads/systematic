@@ -1,5 +1,6 @@
 package br.all.study.requests
 
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.application.study.update.interfaces.BatchAnswerQuestionService
 import java.util.UUID
 
@@ -15,7 +16,8 @@ class PatchBatchAnswerQuestionStudyReviewRequest(
     fun toRequestModel(userId: UUID,
                        systematicStudyId: UUID,
                        studyReviewId: Long,
-                       reviewerId: UUID? = null
+                       reviewerId: UUID? = null,
+                       scope: StudyReviewScope = StudyReviewScope.AUTO
     ): BatchAnswerQuestionService.RequestModel {
         val serviceAnswers = this.answers.map {
             BatchAnswerQuestionService.RequestModel.AnswerDetail(
@@ -30,6 +32,7 @@ class PatchBatchAnswerQuestionStudyReviewRequest(
             studyReviewId = studyReviewId,
             answers = serviceAnswers,
             reviewerId = reviewerId,
+            scope = scope
         )
     }
 }
