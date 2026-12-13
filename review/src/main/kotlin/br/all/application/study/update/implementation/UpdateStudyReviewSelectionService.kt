@@ -26,7 +26,9 @@ import br.all.domain.model.study.StudyReview
 import br.all.domain.model.study.StudyReviewStage
 import br.all.domain.shared.exception.EntityNotFoundException
 import java.util.UUID
+import org.springframework.transaction.annotation.Transactional
 
+@Transactional
 class UpdateStudyReviewSelectionService(
     private val systematicStudyRepository: SystematicStudyRepository,
     private val studyReviewRepository: StudyReviewRepository,
@@ -101,7 +103,10 @@ class UpdateStudyReviewSelectionService(
 
             val studyReview = StudyReview.fromDto(studyReviewDto)
             when(newStatus){
-                "UNCLASSIFIED" -> studyReview.declassifyInSelection()
+                "UNCLASSIFIED" -> {
+                    removeDuplicateRelationship(studyReview)
+                    studyReview.declassifyInSelection()
+                }
                 "INCLUDED" -> studyReview.includeInSelection()
                 "EXCLUDED" -> studyReview.excludeInSelection()
                 else -> throw IllegalArgumentException("Unknown study review status: ${request.status}.")
@@ -174,5 +179,26 @@ class UpdateStudyReviewSelectionService(
 
     private companion object {
         val STAGE = StudyReviewStage.SELECTION
+    }
+
+    private fun removeDuplicateRelationship(
+        studyReview: StudyReview
+    ) {
+        val originalStudyId = studyReview.originalStudyId ?: return
+
+        if(studyReview.selectionStatus != SelectionStatus.DUPLICATED) return
+
+        val originalStudyDto = studyReviewRepository.findById(
+            studyReview.systematicStudyId.value(),
+            originalStudyId.value()
+        ) ?: throw EntityNotFoundException(
+            "Original study review of id ${originalStudyId.value()} not found."
+        )
+
+        val originalStudy = StudyReview.fromDto(originalStudyDto)
+
+        originalStudy.removeDuplicate(studyReview)
+
+        studyReviewRepository.saveOrUpdate(originalStudy.toDto())
     }
 }
