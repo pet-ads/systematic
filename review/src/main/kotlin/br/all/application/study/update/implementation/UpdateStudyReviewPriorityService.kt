@@ -37,13 +37,15 @@ class UpdateStudyReviewPriorityService(
 
         if(presenter.isDone()) return
 
-        studyReviewAccess.validate(request.userId, request.reviewerId, request.stage)?.let {
+        val reviewerId = if (systematicStudy!!.collaborators.size == 1) null else request.reviewerId
+
+        studyReviewAccess.validate(request.userId, reviewerId, request.stage)?.let {
             presenter.prepareFailView(it)
             return
         }
 
         for (studyId in request.studyReviewId) {
-            val target = studyReviewAccess.open(request.systematicStudyId, studyId, request.reviewerId, request.stage)
+            val target = studyReviewAccess.open(request.systematicStudyId, studyId, reviewerId, request.stage)
             if(target == null) {
                 presenter.prepareFailView(EntityNotFoundException("Study review of id ${request.systematicStudyId} not found."))
                 return
