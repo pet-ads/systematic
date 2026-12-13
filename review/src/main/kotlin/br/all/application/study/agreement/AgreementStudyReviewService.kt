@@ -60,7 +60,7 @@ class AgreementStudyReviewService(
         request: RemoveCriteriaService.RequestModel
     ) {
         if (!canResolve(presenter, request.userId, request.systematicStudyId)) return
-        removeCriteriaService.removeCriteria(presenter, request.copy(reviewerId = null))
+        removeCriteriaService.removeCriteria(presenter, request.copy(reviewerId = null, scope = StudyReviewScope.AGREEMENT))
     }
 
     private fun canResolve(presenter: GenericPresenter<*>, userId: UUID, systematicStudyId: UUID): Boolean =

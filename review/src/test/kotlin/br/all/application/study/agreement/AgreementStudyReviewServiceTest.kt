@@ -166,11 +166,11 @@ class AgreementStudyReviewServiceTest {
     @Test
     fun `should remove criteria of the original study when the user is allowed`() {
         allow()
-        every { removeCriteriaService.removeCriteria(removePresenter, removeRequest.copy(reviewerId = null)) } just Runs
+        every { removeCriteriaService.removeCriteria(removePresenter, removeRequest.copy(reviewerId = null, scope = StudyReviewScope.AGREEMENT)) } just Runs
 
         sut.removeCriteria(removePresenter, removeRequest)
 
-        verify(exactly = 1) { removeCriteriaService.removeCriteria(removePresenter, removeRequest.copy(reviewerId = null)) }
+        verify(exactly = 1) { removeCriteriaService.removeCriteria(removePresenter, removeRequest.copy(reviewerId = null, scope = StudyReviewScope.AGREEMENT)) }
     }
 
     @Test

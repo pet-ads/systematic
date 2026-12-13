@@ -1,5 +1,6 @@
 package br.all.application.study.update.interfaces
 
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.domain.model.study.StudyReviewStage
 import java.util.*
 
@@ -13,7 +14,8 @@ interface RemoveCriteriaService {
         val studyId: Long,
         val criteria: List<String>,
         val stage: StudyReviewStage,
-        val reviewerId: UUID? = null
+        val reviewerId: UUID? = null,
+        val scope: StudyReviewScope = StudyReviewScope.AUTO
     )
 
     data class ResponseModel(

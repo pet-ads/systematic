@@ -6,6 +6,7 @@ import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.toDomain
 import br.all.application.reviewmode.repository.toDto
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.repository.fromDto
 import br.all.application.study.repository.toDto
@@ -36,7 +37,8 @@ class RemoveCriteriaServiceImpl(
         presenter.prepareIfFailsPreconditions(user, systematicStudy)
         if (presenter.isDone()) return
 
-        val reviewerId = request.reviewerId
+        val reviewerId = if (systematicStudy!!.collaborators.size == 1 || request.scope == StudyReviewScope.AGREEMENT) null else request.reviewerId
+
         if (reviewerId != null && reviewerId != request.userId) {
             presenter.prepareFailView(
                 UnauthorizedUserException("A reviewer can only access the studies assigned to himself.")
