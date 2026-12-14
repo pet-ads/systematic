@@ -1,5 +1,6 @@
 package br.all.application.study.update.interfaces
 
+import br.all.application.study.find.service.StudyReviewScope
 import io.swagger.v3.oas.annotations.media.Schema
 import java.util.UUID
 
@@ -10,7 +11,9 @@ interface BatchAnswerQuestionService {
         val userId: UUID,
         val systematicStudyId: UUID,
         val studyReviewId: Long,
-        val answers: List<AnswerDetail>
+        val answers: List<AnswerDetail>,
+        val reviewerId: UUID? = null,
+        val scope: StudyReviewScope = StudyReviewScope.AUTO
     ) {
         data class AnswerDetail(
             val questionId: UUID,

@@ -38,6 +38,9 @@ class StudyReviewController(
     private val findAllBySourceService: FindAllStudyReviewsBySourceService,
     private val findAllBySessionService: FindAllStudyReviewsBySessionService,
     private val findAllByAuthorService: FindAllStudyReviewsByAuthorService,
+    private val findAllByReviewerService: FindAllStudyReviewsByReviewerService,
+    private val findReviewerStudyService: FindReviewerStudyService,
+    private val findAllReviewerStudiesBySearchService: FindAllReviewerStudiesBySearchService,
     private val findAllIncludedStudyReviewsService: FindAllIncludedStudyReviewsService,
     private val findAllStudyReviewsByAdvancedSearchService: FindAllStudyReviewsByAdvancedSearchService,
     private val findOneService: FindStudyReviewService,
@@ -46,6 +49,7 @@ class StudyReviewController(
     private val updateReadingPriorityService: UpdateStudyReviewPriorityService,
     private val removeCriteriaService: RemoveCriteriaService,
     private val markAsDuplicatedService: MarkAsDuplicatedService,
+    private val markReviewerStudyAsDuplicatedService: MarkReviewerStudyAsDuplicatedService,
     private val batchAnswerQuestionService: BatchAnswerQuestionService,
     private val authenticationInfoService: AuthenticationInfoService,
     private val linksFactory: LinksFactory
@@ -239,6 +243,101 @@ class StudyReviewController(
         return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
     }
 
+    @GetMapping("/study-review/reviewer/{reviewerId}")
+    @Operation(summary = "Get the study reviews of a systematic study assigned to a reviewer (optionally filtered by stage)")
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "Success getting study reviews assigned to the reviewer, either found studies or found none",
+                content = [Content(
+                    mediaType = "application/json",
+                    schema = Schema(implementation = FindAllStudyReviewsByReviewerService.ResponseModel::class)
+                )]
+            ),
+            ApiResponse(responseCode = "401", description = "Fail getting study reviews by reviewer - unauthenticated user",
+                content = [Content(schema = Schema(hidden = true))]),
+            ApiResponse(responseCode = "403", description = "Fail getting study reviews by reviewer - unauthorized user",
+                content = [Content(schema = Schema(hidden = true))]),
+            ApiResponse(responseCode = "404", description = "Fail getting study reviews by reviewer - systematic study not found",
+                content = [Content(schema = Schema(hidden = true))]),
+        ]
+    )
+    fun findAllStudyReviewsByReviewer(
+        @PathVariable systematicStudy: UUID,
+        @PathVariable reviewerId: UUID,
+        @RequestParam("stage", required = false) stage: StudyReviewStage?,
+        @RequestParam("page", required = false, defaultValue = "0") page: Int,
+        @RequestParam("size", required = false, defaultValue = "20") size: Int,
+        @RequestParam("sort", required = false, defaultValue = "id,asc") sort: String,
+    ): ResponseEntity<*> {
+        val presenter = RestfulFindAllStudyReviewsByReviewerPresenter(linksFactory)
+        val userId = authenticationInfoService.getAuthenticatedUserId()
+        val request = FindAllStudyReviewsByReviewerService.RequestModel(
+            userId, systematicStudy, reviewerId, stage, page, size, sort
+        )
+        findAllByReviewerService.findAllByReviewer(presenter, request)
+        return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+
+    @GetMapping("/study-review/reviewer/{reviewerId}/search")
+    @Operation(summary = "Search the logged reviewer's own study copies (filters, pagination and sorting)")
+    fun searchReviewerStudies(
+        @PathVariable systematicStudy: UUID,
+        @PathVariable reviewerId: UUID,
+        @RequestParam(required = false) stage: StudyReviewStage?,
+        @RequestParam(required = false) id: Long?,
+        @RequestParam(required = false) title: String?,
+        @RequestParam(required = false) authors: String?,
+        @RequestParam(required = false) venue: String?,
+        @RequestParam(required = false) year: Int?,
+        @RequestParam(required = false) selectionStatus: String?,
+        @RequestParam(required = false) extractionStatus: String?,
+        @RequestParam(required = false) score: Double?,
+        @RequestParam(required = false) readingPriority: Int?,
+        @RequestParam(required = false, defaultValue = "0") page: Int,
+        @RequestParam(required = false, defaultValue = "20") size: Int,
+        @RequestParam(required = false, defaultValue = "id,asc") sort: String,
+    ): ResponseEntity<*> {
+        val presenter = RestfulFindAllStudyReviewsByAdvancedSearchPresenter(linksFactory)
+        val userId = authenticationInfoService.getAuthenticatedUserId()
+        val request = FindAllReviewerStudiesBySearchService.RequestModel(
+            userId = userId,
+            systematicStudyId = systematicStudy,
+            reviewerId = reviewerId,
+            stage = stage,
+            id = id,
+            title = title,
+            authors = authors,
+            venue = venue,
+            year = year,
+            selectionStatus = selectionStatus,
+            extractionStatus = extractionStatus,
+            score = score,
+            readingPriority = readingPriority,
+            page = page,
+            pageSize = size,
+            sort = sort,
+        )
+        findAllReviewerStudiesBySearchService.findAllBySearch(presenter, request)
+        return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+
+    @GetMapping("/study-review/reviewer/{reviewerId}/{studyReview}")
+    @Operation(summary = "Get the logged reviewer's own copy of a study review in a stage")
+    fun findReviewerStudy(
+        @PathVariable systematicStudy: UUID,
+        @PathVariable reviewerId: UUID,
+        @PathVariable studyReview: Long,
+        @RequestParam("stage") stage: StudyReviewStage,
+    ): ResponseEntity<*> {
+        val presenter = RestfulFindStudyReviewPresenter(linksFactory)
+        val userId = authenticationInfoService.getAuthenticatedUserId()
+        val request = FindReviewerStudyService.RequestModel(userId, systematicStudy, reviewerId, studyReview, stage)
+        findReviewerStudyService.findOne(presenter, request)
+        return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+
     @GetMapping("/study-review/{studyReview}")
     @Operation(summary = "Get an existing study review of a systematic study")
     @ApiResponses(
@@ -411,7 +510,7 @@ class StudyReviewController(
     ): ResponseEntity<*> {
         val presenter = RestfulUpdateStudyReviewStatusPresenter(linksFactory)
         val userID = authenticationInfoService.getAuthenticatedUserId()
-        val request = patchRequest.toRequestModel(userID, systematicStudy)
+        val request = patchRequest.toRequestModel(userID, systematicStudy, userID)
         updateReadingPriorityService.changeStatus(presenter, request)
         return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
     }
@@ -450,7 +549,7 @@ class StudyReviewController(
     ): ResponseEntity<*> {
         val presenter = RestfulBatchAnswerQuestionPresenter(linksFactory)
         val userId = authenticationInfoService.getAuthenticatedUserId()
-        val request = requestBody.toRequestModel(userId, systematicStudy, studyReview)
+        val request = requestBody.toRequestModel(userId, systematicStudy, studyReview, userId)
 
         batchAnswerQuestionService.batchAnswerQuestion(presenter, request)
         return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -497,6 +596,41 @@ class StudyReviewController(
         return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
     }
 
+    @PatchMapping("/study-review/reviewer/{reviewerId}/{referenceStudyId}/duplicated")
+    @Operation(summary = "Mark multiple of the logged reviewer's own study copies as duplicated")
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "Success marking the reviewer's copies as duplicated",
+                content = [Content(
+                    mediaType = "application/json",
+                    schema = Schema(implementation = MarkAsDuplicatedService.ResponseModel::class)
+                )]
+            ),
+            ApiResponse(responseCode = "400", description = "Invalid request, e.g. a study marked as duplicate of itself",
+                content = [Content(schema = Schema(hidden = true))]),
+            ApiResponse(responseCode = "401", description = "Unauthenticated user",
+                content = [Content(schema = Schema(hidden = true))]),
+            ApiResponse(responseCode = "403", description = "Unauthorized user or copies of another reviewer",
+                content = [Content(schema = Schema(hidden = true))]),
+            ApiResponse(responseCode = "404", description = "Systematic study not found or study not assigned to the reviewer in the stage",
+                content = [Content(schema = Schema(hidden = true))]),
+        ]
+    )
+    fun markReviewerStudyAsDuplicated(
+        @PathVariable systematicStudy: UUID,
+        @PathVariable reviewerId: UUID,
+        @PathVariable referenceStudyId: Long,
+        @RequestBody duplicatedRequest: PatchDuplicatedStudiesRequest
+    ): ResponseEntity<*> {
+        val presenter = RestfulMarkAsDuplicatedPresenter(linksFactory)
+        val userId = authenticationInfoService.getAuthenticatedUserId()
+        val request = duplicatedRequest.toReviewerRequestModel(userId, systematicStudy, reviewerId, referenceStudyId)
+        markReviewerStudyAsDuplicatedService.markAsDuplicated(presenter, request)
+        return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+
     @PatchMapping("/study-review/remove-criteria/{studyReviewId}")
     @Operation(summary = "Remove a criteria from study review")
     @ApiResponses(
@@ -533,7 +667,8 @@ class StudyReviewController(
             userId,
             systematicStudy,
             studyReviewId,
-            patchRequest.stage
+            patchRequest.stage,
+            userId
         )
 
         removeCriteriaService.removeCriteria(presenter, request)
@@ -602,6 +737,8 @@ class StudyReviewController(
     )
     fun searchStudyReviews(
         @PathVariable systematicStudy: UUID,
+        @Parameter(name = "scope", description = "AUTO (default): reviewer's own studies, solo and collaborative workflows. AGREEMENT: always all studies of the systematic study.", example = "AGREEMENT")
+        @RequestParam(required = false, defaultValue = "AUTO") scope: StudyReviewScope,
         @RequestParam(required = false) id: Long?,
         @RequestParam(required = false) studyReviewId: String?,
         @RequestParam(required = false) title: String?,
@@ -615,6 +752,7 @@ class StudyReviewController(
         @RequestParam(required = false, defaultValue = "0") page: Int,
         @RequestParam(required = false, defaultValue = "20") size: Int,
         @RequestParam(required = false, defaultValue = "id,asc") sort: String,
+        @RequestParam(required = false) stage: String?,
     ): ResponseEntity<*> {
         val presenter = RestfulFindAllStudyReviewsByAdvancedSearchPresenter(linksFactory)
         val userId = authenticationInfoService.getAuthenticatedUserId()
@@ -634,7 +772,9 @@ class StudyReviewController(
             readingPriority = readingPriority,
             page = page,
             pageSize = size,
-            sort = sort
+            sort = sort,
+            scope = scope,
+            stage = stage
         )
 
         findAllStudyReviewsByAdvancedSearchService.findAllByAdvancedSearch(presenter, request)

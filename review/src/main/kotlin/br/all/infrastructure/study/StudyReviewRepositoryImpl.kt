@@ -125,5 +125,13 @@ open class  StudyReviewRepositoryImpl(private val repository: MongoStudyReviewRe
 
         return PageImpl(content, pageable, total)
     }
+
+    override fun findAllIncludedInSelection(systematicStudyId: UUID): List<StudyReviewDto> =
+        repository
+            .findAllById_SystematicStudyIdAndSelectionStatus(systematicStudyId, "INCLUDED")
+            .map { it.toDto() }
+
+    override fun existsBySystematicStudyIdAndSelectionStatusUnclassified(systematicStudyId: UUID): Boolean =
+        repository.existsById_SystematicStudyIdAndSelectionStatus(systematicStudyId, "UNCLASSIFIED")
 }
 

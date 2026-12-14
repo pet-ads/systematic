@@ -2,17 +2,24 @@ package br.all.application.study.find.service
 
 import br.all.application.review.repository.SystematicStudyRepository
 import br.all.application.review.repository.fromDto
+import br.all.application.reviewmode.repository.ReviewerStudySearchRepository
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
+import br.all.application.shared.presenter.prepareIfUnauthorized
 import br.all.application.study.find.presenter.FindAllStudyReviewsByAdvancedSearchPresenter
+import br.all.application.study.repository.StudyReviewDto
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.user.CredentialsService
 import br.all.domain.model.review.SystematicStudy
+import br.all.domain.model.study.StudyReviewStage
+import br.all.domain.shared.user.Role
+import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 
 class FindAllStudyReviewsByAdvancedSearchServiceImpl(
     private val systematicStudyRepository: SystematicStudyRepository,
     private val studyReviewRepository: StudyReviewRepository,
+    private val reviewerStudySearchRepository: ReviewerStudySearchRepository,
     private val credentialsService: CredentialsService
 ) : FindAllStudyReviewsByAdvancedSearchService {
 
@@ -52,11 +59,29 @@ class FindAllStudyReviewsByAdvancedSearchServiceImpl(
             "readingPriority" to request.readingPriority
         )
 
-        val pageResult = studyReviewRepository.findAllByAdvancedSearch(
-            reviewId = request.systematicStudyId,
-            filters = filters,
-            pageable = pageable
-        )
+        val pageResult : Page<StudyReviewDto> =
+            if (systematicStudy!!.collaborators.size == 1 || request.scope == StudyReviewScope.AGREEMENT) {
+                presenter.prepareIfUnauthorized(user, setOf(Role.OWNER))
+                studyReviewRepository.findAllByAdvancedSearch(
+                    reviewId = request.systematicStudyId,
+                    filters = filters,
+                    pageable = pageable
+                )
+            }else {
+                val stage = request.stage
+                if (stage == null) {
+                    presenter.prepareFailView(IllegalArgumentException("Stage cant be null on reviewer searchers"))
+                    return
+                }
+
+                reviewerStudySearchRepository.findAllByAdvancedSearch(
+                    systematicStudyId = request.systematicStudyId,
+                    reviewerId = request.userId,
+                    stage = StudyReviewStage.valueOf(stage),
+                    filters = filters,
+                    pageable = pageable
+                ).map { it.studyReview }
+            }
 
         presenter.prepareSuccessView(
             FindAllStudyReviewsByAdvancedSearchService.ResponseModel(

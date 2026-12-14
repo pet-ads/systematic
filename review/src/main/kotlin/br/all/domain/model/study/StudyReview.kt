@@ -126,7 +126,7 @@ class StudyReview(
     }
 
     private fun ensureCanChangeSelectionStatus() {
-        if (extractionStatus != ExtractionStatus.UNCLASSIFIED) {
+        if (extractionStatus != ExtractionStatus.UNCLASSIFIED && selectionStatus == SelectionStatus.INCLUDED) {
             throw IllegalStateException(
                 "A study classified in extraction can not change its selection status."
             )
@@ -152,6 +152,18 @@ class StudyReview(
         extractionStatus = ExtractionStatus.UNCLASSIFIED
         removeDuplicateReference()
     }
+
+    fun changeSelectionStatusOnly(status: SelectionStatus) {
+        selectionStatus = status
+    }
+
+    fun changeExtractionStatusOnly(status: ExtractionStatus) {
+        extractionStatus = status
+    }
+
+    fun removeSelectionCriterionOnly(criterion: Criterion): Boolean = _selectionCriteria.remove(criterion)
+
+    fun mergeSearchSourcesFrom(duplicates: List<StudyReview>) = mergeDuplicateInformation(duplicates)
 
     private fun mergeSearchSources(duplicates: List<StudyReview>): MutableSet<String> {
         val unionSources = _searchSources.toMutableSet()

@@ -64,4 +64,14 @@ interface MongoStudyReviewRepository : MongoRepository<StudyReviewDocument, Stud
         pipeline = [ MATCH_QUALITY, ANSWERS_QUERY]
     )
     fun findAllAnswersForQuestion(questionId: String): List<AnswerDto>
+
+    fun findAllById_SystematicStudyIdAndSelectionStatus(
+        systematicStudyId: UUID,
+        selectionStatus: String,
+    ): List<StudyReviewDocument>
+
+    fun existsById_SystematicStudyIdAndSelectionStatus(
+        systematicStudyId: UUID,
+        selectionStatus: String
+    ): Boolean
 }

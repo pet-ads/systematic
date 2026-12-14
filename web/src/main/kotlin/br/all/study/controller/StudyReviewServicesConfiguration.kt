@@ -1,12 +1,19 @@
 package br.all.study.controller
 
+import br.all.application.agreement.visibility.AgreementVisibilityPolicy
 import br.all.application.question.repository.QuestionRepository
 import br.all.application.review.repository.SystematicStudyRepository
+import br.all.application.reviewmode.repository.ReviewModeRepository
+import br.all.application.reviewmode.repository.ReviewerStudyRepository
+import br.all.application.reviewmode.repository.ReviewerStudySearchRepository
+import br.all.application.reviewmode.assign.AssignStudiesService
+import br.all.application.shared.service.AuthorizationService
 import br.all.application.study.create.CreateStudyReviewServiceImpl
 import br.all.application.study.find.presenter.FindAllStudyReviewsBySourcePresenter
 import br.all.application.study.find.presenter.FindAllStudyReviewsPresenter
 import br.all.application.study.find.presenter.FindStudyReviewPresenter
 import br.all.application.study.find.service.*
+import br.all.application.study.majority.MajorityDecisionApplier
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.update.implementation.*
 import br.all.application.study.update.interfaces.UpdateStudyReviewStatusPresenter
@@ -95,15 +102,28 @@ class StudyReviewServicesConfiguration {
         systematicStudyRepository, studyReviewRepository, credentialsService
     )
 
+    @Bean
+    fun findAllByReviewerService(
+        authorizationService: AuthorizationService,
+        reviewerStudyRepository: ReviewerStudyRepository,
+        agreementVisibilityPolicy: AgreementVisibilityPolicy,
+    ) = FindAllStudyReviewsByReviewerServiceImpl(
+        authorizationService, reviewerStudyRepository, agreementVisibilityPolicy
+    )
 
     @Bean
     fun updateReviewSelectionService(
         systematicStudyRepository: SystematicStudyRepository,
         studyReviewRepository: StudyReviewRepository,
         updateStudyReviewStatusPresenter: UpdateStudyReviewStatusPresenter,
-        credentialsService: CredentialsService
+        credentialsService: CredentialsService,
+        reviewerStudyRepository: ReviewerStudyRepository,
+        majorityApplier: MajorityDecisionApplier,
+        reviewModeRepository: ReviewModeRepository,
+        assignStudiesService: AssignStudiesService,
     ) = UpdateStudyReviewSelectionService(
-        systematicStudyRepository, studyReviewRepository, credentialsService
+        systematicStudyRepository, studyReviewRepository, credentialsService, reviewerStudyRepository, majorityApplier,
+        reviewModeRepository, assignStudiesService
     )
 
     @Bean
@@ -111,9 +131,11 @@ class StudyReviewServicesConfiguration {
         systematicStudyRepository: SystematicStudyRepository,
         studyReviewRepository: StudyReviewRepository,
         updateStudyReviewStatusPresenter: UpdateStudyReviewStatusPresenter,
-        credentialsService: CredentialsService
+        credentialsService: CredentialsService,
+        reviewerStudyRepository: ReviewerStudyRepository,
+        majorityApplier: MajorityDecisionApplier,
     ) = UpdateStudyReviewExtractionService(
-        systematicStudyRepository, studyReviewRepository, credentialsService
+        systematicStudyRepository, studyReviewRepository, credentialsService, reviewerStudyRepository, majorityApplier
     )
 
     @Bean
@@ -121,9 +143,13 @@ class StudyReviewServicesConfiguration {
         systematicStudyRepository: SystematicStudyRepository,
         studyReviewRepository: StudyReviewRepository,
         updateStudyReviewStatusPresenter: UpdateStudyReviewStatusPresenter,
-        credentialsService: CredentialsService
+        credentialsService: CredentialsService,
+        reviewerStudyRepository: ReviewerStudyRepository,
     ) = UpdateStudyReviewPriorityService(
-        systematicStudyRepository, studyReviewRepository, credentialsService
+        systematicStudyRepository,
+        studyReviewRepository,
+        credentialsService,
+        reviewerStudyRepository
     )
 
     @Bean
@@ -137,16 +163,27 @@ class StudyReviewServicesConfiguration {
     )
 
     @Bean
+    fun markReviewerStudyAsDuplicatedService(
+        systematicStudyRepository: SystematicStudyRepository,
+        reviewerStudyRepository: ReviewerStudyRepository,
+        credentialsService: CredentialsService
+    ) = MarkReviewerStudyAsDuplicatedServiceImpl(
+        systematicStudyRepository, reviewerStudyRepository, credentialsService
+    )
+
+    @Bean
     fun batchAnswerQuestionService(
         studyReviewRepository: StudyReviewRepository,
         questionRepository: QuestionRepository,
         systematicStudyRepository: SystematicStudyRepository,
-        credentialsService: CredentialsService
+        credentialsService: CredentialsService,
+        reviewerStudyRepository: ReviewerStudyRepository,
     ) = BatchAnswerQuestionServiceImpl(
         studyReviewRepository,
         questionRepository,
         systematicStudyRepository,
-        credentialsService
+        credentialsService,
+        reviewerStudyRepository
     )
 
     @Bean
@@ -154,20 +191,47 @@ class StudyReviewServicesConfiguration {
         studyReviewRepository: StudyReviewRepository,
         systematicStudyRepository: SystematicStudyRepository,
         credentialsService: CredentialsService,
+        reviewerStudyRepository: ReviewerStudyRepository,
     ) = RemoveCriteriaServiceImpl(
         studyReviewRepository,
         systematicStudyRepository,
-        credentialsService
+        credentialsService,
+        reviewerStudyRepository
     )
 
     @Bean
     fun findAllStudyReviewsByAdvancedSearchService(
         systematicStudyRepository: SystematicStudyRepository,
         studyReviewRepository: StudyReviewRepository,
+        reviewerStudyRepository: ReviewerStudySearchRepository,
         credentialsService: CredentialsService
     ) = FindAllStudyReviewsByAdvancedSearchServiceImpl(
         systematicStudyRepository,
         studyReviewRepository,
+        reviewerStudyRepository,
         credentialsService
+    )
+
+    @Bean
+    fun majorityDecisionApplier(
+        reviewModeRepository: ReviewModeRepository,
+        reviewerStudyRepository: ReviewerStudyRepository,
+        studyReviewRepository: StudyReviewRepository,
+    ) = MajorityDecisionApplier(reviewModeRepository, reviewerStudyRepository, studyReviewRepository)
+
+    @Bean
+    fun findReviewerStudyService(
+        systematicStudyRepository: SystematicStudyRepository,
+        reviewerStudyRepository: ReviewerStudyRepository,
+        credentialsService: CredentialsService
+    ) = FindReviewerStudyServiceImpl(systematicStudyRepository, reviewerStudyRepository, credentialsService)
+
+    @Bean
+    fun findAllReviewerStudiesBySearchService(
+        systematicStudyRepository: SystematicStudyRepository,
+        reviewerStudySearchRepository: ReviewerStudySearchRepository,
+        credentialsService: CredentialsService
+    ) = FindAllReviewerStudiesBySearchServiceImpl(
+        systematicStudyRepository, reviewerStudySearchRepository, credentialsService
     )
 }
