@@ -2,14 +2,15 @@ package br.all.reviewmode.controller
 
 import br.all.application.reviewmode.assign.AssignStudiesService
 import br.all.application.reviewmode.assign.CheckAvailableStudiesToAssignService
+import br.all.application.reviewmode.collaboration.CheckReviewCollaborationService
 import br.all.application.reviewmode.define.DefineReviewModeService
 import br.all.application.reviewmode.find.FindReviewModeService
 import br.all.domain.model.study.StudyReviewStage
 import br.all.reviewmode.presenter.RestfulAssignStudiesPresenter
 import br.all.reviewmode.presenter.RestfulCheckAvailableStudiesToAssignPresenter
+import br.all.reviewmode.presenter.RestfulCheckReviewCollaborationPresenter
 import br.all.reviewmode.presenter.RestfulDefineReviewModePresenter
 import br.all.reviewmode.presenter.RestfulFindReviewModePresenter
-import br.all.reviewmode.requests.GetCheckAvailableStudiesRequest
 import br.all.reviewmode.requests.PatchReviewModeRequest
 import br.all.reviewmode.requests.PostAssignStudiesRequest
 import br.all.security.service.AuthenticationInfoService
@@ -35,6 +36,7 @@ import java.util.UUID
 class ReviewModeController(
     private val assignStudiesService: AssignStudiesService,
     private val checkAvailableStudiesToAssignService: CheckAvailableStudiesToAssignService,
+    private val checkReviewCollaborationService: CheckReviewCollaborationService,
     private val defineReviewModeService: DefineReviewModeService,
     private val findReviewModeService: FindReviewModeService,
     private val authenticationInfoService: AuthenticationInfoService,
@@ -128,6 +130,44 @@ class ReviewModeController(
         val request = CheckAvailableStudiesToAssignService.RequestModel(userId, systematicStudyId, stage)
 
         checkAvailableStudiesToAssignService.check(presenter, request)
+        return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
+    }
+
+    @GetMapping("/collaboration")
+    @Operation(summary = "Check whether a systematic study is collaborative")
+    @ApiResponses(
+        value = [
+            ApiResponse(
+                responseCode = "200",
+                description = "Success checking review collaboration",
+                content = [Content(
+                    mediaType = "application/json",
+                    schema = Schema(implementation = CheckReviewCollaborationService.ResponseModel::class),
+                )],
+            ),
+            ApiResponse(
+                responseCode = "401",
+                description = "Fail checking review collaboration - unauthenticated user",
+                content = [Content(schema = Schema(hidden = true))],
+            ),
+            ApiResponse(
+                responseCode = "403",
+                description = "Fail checking review collaboration - unauthorized user",
+                content = [Content(schema = Schema(hidden = true))],
+            ),
+            ApiResponse(
+                responseCode = "404",
+                description = "Fail checking review collaboration - systematic study not found",
+                content = [Content(schema = Schema(hidden = true))],
+            ),
+        ],
+    )
+    fun checkReviewCollaboration(@PathVariable systematicStudyId: UUID): ResponseEntity<*> {
+        val presenter = RestfulCheckReviewCollaborationPresenter()
+        val userId = authenticationInfoService.getAuthenticatedUserId()
+        val request = CheckReviewCollaborationService.RequestModel(userId, systematicStudyId)
+
+        checkReviewCollaborationService.check(presenter, request)
         return presenter.responseEntity ?: ResponseEntity<Void>(HttpStatus.INTERNAL_SERVER_ERROR)
     }
 
