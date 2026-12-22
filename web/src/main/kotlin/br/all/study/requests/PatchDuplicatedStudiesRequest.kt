@@ -2,13 +2,14 @@ package br.all.study.requests
 
 import br.all.application.study.update.interfaces.MarkAsDuplicatedService
 import br.all.application.study.update.interfaces.MarkReviewerStudyAsDuplicatedService
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.domain.model.study.StudyReviewStage
-import org.springframework.data.mongodb.core.aggregation.Aggregation.stage
 import java.util.*
 
 data class PatchDuplicatedStudiesRequest (
     val duplicatedStudyIds: List<Long>,
-    val stage: StudyReviewStage
+    val stage: StudyReviewStage,
+    val scope: StudyReviewScope = StudyReviewScope.AUTO,
 ){
     fun toRequestModel(userId: UUID, systematicStudyId: UUID, studyReviewId: Long)
             = MarkAsDuplicatedService.RequestModel(
@@ -16,7 +17,8 @@ data class PatchDuplicatedStudiesRequest (
         systematicStudyId,
         studyReviewId,
         duplicatedStudyIds,
-        stage
+        stage,
+        scope
     )
 
     fun toReviewerRequestModel(userId: UUID, systematicStudyId: UUID, reviewerId: UUID, referenceStudyId: Long)

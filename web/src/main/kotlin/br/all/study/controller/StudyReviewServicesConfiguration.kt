@@ -8,6 +8,7 @@ import br.all.application.reviewmode.repository.ReviewerStudyRepository
 import br.all.application.reviewmode.repository.ReviewerStudySearchRepository
 import br.all.application.reviewmode.assign.AssignStudiesService
 import br.all.application.shared.service.AuthorizationService
+import br.all.application.shared.service.ReviewCollaborationChecker
 import br.all.application.study.create.CreateStudyReviewServiceImpl
 import br.all.application.study.find.presenter.FindAllStudyReviewsBySourcePresenter
 import br.all.application.study.find.presenter.FindAllStudyReviewsPresenter
@@ -157,9 +158,15 @@ class StudyReviewServicesConfiguration {
         systematicStudyRepository: SystematicStudyRepository,
         studyReviewRepository: StudyReviewRepository,
         updateStudyReviewStatusPresenter: UpdateStudyReviewStatusPresenter,
-        credentialsService: CredentialsService
+        credentialsService: CredentialsService,
+        reviewerStudyRepository: ReviewerStudyRepository,
+        reviewCollaborationChecker: ReviewCollaborationChecker,
     ) = MarkAsDuplicatedServiceImpl(
-        systematicStudyRepository, studyReviewRepository, credentialsService
+        systematicStudyRepository,
+        studyReviewRepository,
+        credentialsService,
+        reviewerStudyRepository,
+        reviewCollaborationChecker,
     )
 
     @Bean
