@@ -14,7 +14,7 @@ class SearchCollaboratorCandidatesServiceImpl(
         presenter: SearchCollaboratorCandidatesPresenter,
         request: SearchCollaboratorCandidatesService.RequestModel
     ) {
-        val users = searchResearchesService.searchUsers(request.prefix)
+        val users = searchResearchesService.searchUsers(request.prefix.trim())
 
         if (users.isEmpty()) {
                 presenter.prepareFailView(EntityNotFoundException("No eligible users found matching ${request.prefix}"))
