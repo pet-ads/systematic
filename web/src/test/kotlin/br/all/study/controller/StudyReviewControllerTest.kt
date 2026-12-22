@@ -979,6 +979,79 @@ class StudyReviewControllerTest @Autowired constructor(
         }
 
         @Test
+        fun `standard request should mark the reviewer's copies in a collaborative review`() {
+            val referenceId = idService.next(systematicStudyId)
+            val duplicateId = idService.next(systematicStudyId)
+            val originalReference = factory.reviewDocument(systematicStudyId, referenceId)
+            val originalDuplicate = factory.reviewDocument(systematicStudyId, duplicateId)
+            repository.insert(originalReference)
+            repository.insert(originalDuplicate)
+
+            val collaborator = testHelperService.createApplicationUser()
+            val systematicStudy = systematicStudyRepository.findById(systematicStudyId).orElseThrow()
+            systematicStudyRepository.save(
+                systematicStudy.copy(collaborators = systematicStudy.collaborators + collaborator.id)
+            )
+            collaboratorRepository.save(
+                SystematicStudyTestDataFactory().createCollaboratorDocument(collaborator, systematicStudyId)
+            )
+
+            listOf(StudyReviewStage.SELECTION, StudyReviewStage.EXTRACTION).forEach { stage ->
+                reviewerStudyRepository.insert(unclassifiedCopy(referenceId, user.id, stage))
+                reviewerStudyRepository.insert(unclassifiedCopy(duplicateId, user.id, stage))
+
+                mockMvc.perform(
+                    patch(markAsDuplicatedUrl(referenceId))
+                        .with(SecurityMockMvcRequestPostProcessors.user(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(duplicatedJson(listOf(duplicateId), stage.name))
+                ).andExpect(status().isOk)
+            }
+
+            assertEquals("DUPLICATED", copyOf(duplicateId, user.id, StudyReviewStage.SELECTION)?.studyReview?.selectionStatus)
+            assertEquals("DUPLICATED", copyOf(duplicateId, user.id, StudyReviewStage.EXTRACTION)?.studyReview?.extractionStatus)
+            assertEquals(originalReference, repository.findById(StudyReviewId(systematicStudyId, referenceId)).toNullable())
+            assertEquals(originalDuplicate, repository.findById(StudyReviewId(systematicStudyId, duplicateId)).toNullable())
+        }
+
+        @Test
+        fun `agreement scope should mark the main studies in a collaborative review`() {
+            val referenceId = idService.next(systematicStudyId)
+            val duplicateId = idService.next(systematicStudyId)
+            repository.insert(factory.reviewDocument(systematicStudyId, referenceId))
+            repository.insert(factory.reviewDocument(systematicStudyId, duplicateId))
+            reviewerStudyRepository.insert(unclassifiedCopy(referenceId, user.id, StudyReviewStage.SELECTION))
+            reviewerStudyRepository.insert(unclassifiedCopy(duplicateId, user.id, StudyReviewStage.SELECTION))
+
+            val collaborator = testHelperService.createApplicationUser()
+            val systematicStudy = systematicStudyRepository.findById(systematicStudyId).orElseThrow()
+            systematicStudyRepository.save(
+                systematicStudy.copy(collaborators = systematicStudy.collaborators + collaborator.id)
+            )
+            collaboratorRepository.save(
+                SystematicStudyTestDataFactory().createCollaboratorDocument(collaborator, systematicStudyId)
+            )
+
+            mockMvc.perform(
+                patch(markAsDuplicatedUrl(referenceId))
+                    .with(SecurityMockMvcRequestPostProcessors.user(user))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """{"duplicatedStudyIds":[$duplicateId],"stage":"SELECTION","scope":"AGREEMENT"}"""
+                    )
+            ).andExpect(status().isOk)
+
+            assertEquals(
+                "DUPLICATED",
+                repository.findById(StudyReviewId(systematicStudyId, duplicateId)).toNullable()?.selectionStatus,
+            )
+            assertEquals(
+                "UNCLASSIFIED",
+                copyOf(duplicateId, user.id, StudyReviewStage.SELECTION)?.studyReview?.selectionStatus,
+            )
+        }
+
+        @Test
         fun `should return 404 if study to be marked as duplicated (source) is not found`() {
             val studyToUpdateId = idService.next(systematicStudyId)
             val studyToDuplicateId = idService.next(systematicStudyId)

@@ -162,6 +162,19 @@ class TestDataFactory {
         stage: StudyReviewStage = StudyReviewStage.SELECTION
     ) = MarkAsDuplicatedService.RequestModel(researcherId, systematicStudyId, keptStudyReviewId, duplicateIds, stage)
 
+    fun reviewerStudyDto(
+        systematicStudyId: UUID,
+        studyId: Long,
+        reviewerId: UUID,
+        stage: StudyReviewStage = StudyReviewStage.SELECTION,
+    ) = ReviewerStudyDto(
+        studyId = studyId,
+        systematicStudyId = systematicStudyId,
+        researcherId = reviewerId,
+        stage = stage,
+        studyReview = generateDto(systematicStudyId, studyReviewId = studyId),
+    )
+
     fun generateQuestionTextualDto(
         questionId: UUID,
         systematicStudyId: UUID = this.systematicStudyId,

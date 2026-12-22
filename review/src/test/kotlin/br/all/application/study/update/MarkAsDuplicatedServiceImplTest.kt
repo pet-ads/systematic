@@ -1,6 +1,10 @@
 package br.all.application.study.update
 
 import br.all.application.review.repository.SystematicStudyRepository
+import br.all.application.reviewmode.repository.ReviewerStudyRepository
+import br.all.application.shared.service.AuthorizationService
+import br.all.application.shared.service.ReviewCollaborationChecker
+import br.all.application.study.find.service.StudyReviewScope
 import br.all.domain.shared.exception.EntityNotFoundException
 import br.all.application.study.repository.StudyReviewRepository
 import br.all.application.study.update.implementation.MarkAsDuplicatedServiceImpl
@@ -8,6 +12,7 @@ import br.all.application.study.update.interfaces.MarkAsDuplicatedPresenter
 import br.all.application.study.util.TestDataFactory
 import br.all.application.user.CredentialsService
 import br.all.application.util.PreconditionCheckerMockingNew
+import br.all.domain.shared.user.Role
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -20,6 +25,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 class MarkAsDuplicatedServiceImplTest {
 
     @MockK(relaxed = true) private lateinit var studyReviewRepository: StudyReviewRepository
+    @MockK(relaxed = true) private lateinit var reviewerStudyRepository: ReviewerStudyRepository
+    @MockK(relaxed = true) private lateinit var reviewCollaborationChecker: ReviewCollaborationChecker
+    @MockK(relaxed = true) private lateinit var authorizationService: AuthorizationService
     @MockK(relaxUnitFun = true) private lateinit var systematicStudyRepository: SystematicStudyRepository
     @MockK private lateinit var credentialService: CredentialsService
     @MockK(relaxed = true) private lateinit var presenter: MarkAsDuplicatedPresenter
@@ -43,6 +51,9 @@ class MarkAsDuplicatedServiceImplTest {
             systematicStudyRepository,
             studyReviewRepository,
             credentialService,
+            reviewerStudyRepository,
+            reviewCollaborationChecker,
+            authorizationService,
         )
     }
 
@@ -69,6 +80,89 @@ class MarkAsDuplicatedServiceImplTest {
         verify { presenter.prepareSuccessView(any()) }
     }
 
+    @Test
+    fun `should mark reviewer copies as duplicated in collaborative review`() {
+        val request = factory.markAsDuplicatedRequestModel(10L, listOf(11L))
+        val reference = factory.reviewerStudyDto(
+            request.systematicStudyId, request.referenceStudyId, request.userId, request.stage
+        )
+        val duplicate = factory.reviewerStudyDto(
+            request.systematicStudyId, request.duplicatedStudyIds.single(), request.userId, request.stage
+        )
+
+        preconditionCheckerMocking.makeEverythingWork()
+        every { reviewCollaborationChecker.isCollaborative(request.systematicStudyId) } returns true
+        every {
+            reviewerStudyRepository.findById(
+                request.systematicStudyId,
+                request.userId,
+                request.referenceStudyId,
+                request.stage,
+            )
+        } returns reference
+        every {
+            reviewerStudyRepository.findById(
+                request.systematicStudyId,
+                request.userId,
+                request.duplicatedStudyIds.single(),
+                request.stage,
+            )
+        } returns duplicate
+
+        sut.markAsDuplicated(presenter, request)
+
+        verify(exactly = 1) {
+            reviewerStudyRepository.saveOrUpdate(match { it.studyReview.selectionStatus == "DUPLICATED" })
+        }
+        verify(exactly = 0) { studyReviewRepository.saveOrUpdate(any()) }
+        verify { presenter.prepareSuccessView(any()) }
+    }
+
+    @Test
+    fun `should mark main studies when scope is agreement`() {
+        val request = factory.markAsDuplicatedRequestModel(10L, listOf(11L))
+            .copy(scope = StudyReviewScope.AGREEMENT)
+        val reference = factory.generateDto(
+            systematicStudyId = request.systematicStudyId,
+            studyReviewId = request.referenceStudyId,
+        )
+        val duplicate = factory.generateDto(
+            systematicStudyId = request.systematicStudyId,
+            studyReviewId = request.duplicatedStudyIds.single(),
+        )
+
+        every { reviewCollaborationChecker.isCollaborative(request.systematicStudyId) } returns true
+        every {
+            authorizationService.authorize(
+                presenter,
+                request.userId,
+                request.systematicStudyId,
+                setOf(Role.OWNER),
+            )
+        } returns mockk<AuthorizationService.AuthorizationContext>()
+        every {
+            studyReviewRepository.findById(request.systematicStudyId, request.referenceStudyId)
+        } returns reference
+        every {
+            studyReviewRepository.findById(request.systematicStudyId, request.duplicatedStudyIds.single())
+        } returns duplicate
+
+        sut.markAsDuplicated(presenter, request)
+
+        verify(exactly = 1) {
+            studyReviewRepository.saveOrUpdate(match { it.selectionStatus == "DUPLICATED" })
+        }
+        verify(exactly = 0) { reviewerStudyRepository.saveOrUpdate(any()) }
+        verify(exactly = 1) {
+            authorizationService.authorize(
+                presenter,
+                request.userId,
+                request.systematicStudyId,
+                setOf(Role.OWNER),
+            )
+        }
+        verify { presenter.prepareSuccessView(any()) }
+    }
 
 
     @Nested
