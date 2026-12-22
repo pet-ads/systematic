@@ -161,12 +161,14 @@ class StudyReviewServicesConfiguration {
         credentialsService: CredentialsService,
         reviewerStudyRepository: ReviewerStudyRepository,
         reviewCollaborationChecker: ReviewCollaborationChecker,
+        authorizationService: AuthorizationService,
     ) = MarkAsDuplicatedServiceImpl(
         systematicStudyRepository,
         studyReviewRepository,
         credentialsService,
         reviewerStudyRepository,
         reviewCollaborationChecker,
+        authorizationService,
     )
 
     @Bean

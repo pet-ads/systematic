@@ -7,7 +7,7 @@ import br.all.application.reviewmode.repository.toDomain
 import br.all.application.reviewmode.repository.toDto
 import br.all.domain.shared.exception.EntityNotFoundException
 import br.all.application.shared.presenter.prepareIfFailsPreconditions
-import br.all.application.shared.presenter.prepareIfUnauthorized
+import br.all.application.shared.service.AuthorizationService
 import br.all.application.shared.service.ReviewCollaborationChecker
 import br.all.application.study.find.service.StudyReviewScope
 import br.all.application.study.repository.StudyReviewRepository
@@ -28,29 +28,35 @@ class MarkAsDuplicatedServiceImpl(
     private val credentialsService: CredentialsService,
     private val reviewerStudyRepository: ReviewerStudyRepository,
     private val reviewCollaborationChecker: ReviewCollaborationChecker,
+    private val authorizationService: AuthorizationService,
 ) : MarkAsDuplicatedService {
 
     override fun markAsDuplicated(
         presenter: MarkAsDuplicatedPresenter,
         request: MarkAsDuplicatedService.RequestModel
     ) {
-        val user = credentialsService.loadCredentials(request.userId)?.toUser()
+        if (request.scope == StudyReviewScope.AGREEMENT) {
+            if (
+                authorizationService.authorize(
+                    presenter,
+                    request.userId,
+                    request.systematicStudyId,
+                    setOf(Role.OWNER),
+                ) == null
+            ) return
+        } else {
+            val user = credentialsService.loadCredentials(request.userId)?.toUser()
+            val systematicStudyDto = systematicStudyRepository.findById(request.systematicStudyId)
+            val systematicStudy = systematicStudyDto?.let { SystematicStudy.fromDto(it) }
 
-        val systematicStudyDto = systematicStudyRepository.findById(request.systematicStudyId)
-        val systematicStudy = systematicStudyDto?.let { SystematicStudy.fromDto(it) }
-
-        presenter.prepareIfFailsPreconditions(user, systematicStudy)
-        if (presenter.isDone()) return
+            presenter.prepareIfFailsPreconditions(user, systematicStudy)
+            if (presenter.isDone()) return
+        }
 
         val isCollaborative = reviewCollaborationChecker.isCollaborative(request.systematicStudyId)
         if (isCollaborative && request.scope == StudyReviewScope.AUTO) {
             markReviewerCopiesAsDuplicated(presenter, request)
             return
-        }
-
-        if (request.scope == StudyReviewScope.AGREEMENT) {
-            presenter.prepareIfUnauthorized(user, setOf(Role.OWNER))
-            if (presenter.isDone()) return
         }
 
         markStudyReviewsAsDuplicated(presenter, request)
