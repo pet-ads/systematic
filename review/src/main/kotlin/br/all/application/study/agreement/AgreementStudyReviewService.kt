@@ -36,7 +36,7 @@ class AgreementStudyReviewService(
         request: UpdateStudyReviewStatusService.RequestModel
     ) {
         if (!canResolve(presenter, request.userId, request.systematicStudyId)) return
-        extractionService.changeStatus(presenter, request.copy(reviewerId = null))
+        extractionService.changeStatus(presenter, request.copy(reviewerId = null, scope = StudyReviewScope.AGREEMENT))
     }
 
     fun changeReadingPriority(

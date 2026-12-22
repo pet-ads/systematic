@@ -105,11 +105,12 @@ class AgreementStudyReviewServiceTest {
     @Test
     fun `should resolve the extraction status on the original study when the user is allowed`() {
         allow()
-        every { extractionService.changeStatus(statusPresenter, statusRequest.copy(reviewerId = null)) } just Runs
+        val agreementRequest = statusRequest.copy(reviewerId = null, scope = StudyReviewScope.AGREEMENT)
+        every { extractionService.changeStatus(statusPresenter, agreementRequest) } just Runs
 
         sut.changeExtractionStatus(statusPresenter, statusRequest)
 
-        verify(exactly = 1) { extractionService.changeStatus(statusPresenter, statusRequest.copy(reviewerId = null)) }
+        verify(exactly = 1) { extractionService.changeStatus(statusPresenter, agreementRequest) }
     }
 
     @Test
